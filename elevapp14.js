@@ -2065,44 +2065,58 @@ function closeQuizResult() {
 }
 
 // ── Cashier ────────────────────────────────────────────────────────────────
-function renderGroceryButtons() {
-  // Ikke lenger i bruk – søk brukes i stedet
-}
-
-function filterGrocerySearch(query) {
-  const res = document.getElementById('grocery-search-results');
-  if (!res) return;
-  const q = query.trim().toLowerCase();
-  if (!q) { res.style.display = 'none'; res.innerHTML = ''; return; }
-  const matches = (window._groceries || []).filter(function(x) {
-    return x.name.toLowerCase().includes(q) ||
-           (x.category || '').toLowerCase().includes(q) ||
-           x.emoji.includes(q);
+// ══════ KASSEN v2 (2026-11-30): varehylle, gruppert kvittering, stegviser ══════
+function _kEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
-  if (!matches.length) {
-    res.style.display = 'block';
-    res.innerHTML = '<div style="padding:12px;color:var(--muted);font-size:.85rem;text-align:center;">Ingen varer funnet</div>';
-    return;
-  }
-  res.style.display = 'block';
-  res.innerHTML = matches.map(function(x) {
-    var safeName = x.name.replace(/'/g, "\'");
-    return '<button onclick="addToCartFromSearch(\''+x.emoji+'\',\''+safeName+'\','+x.price+')"'+
-      ' style="width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;border:none;background:none;'+
-      'border-bottom:1px solid #e0ede0;cursor:pointer;font-family:Nunito,sans-serif;text-align:left;">'+
-      '<span style="font-size:1.6rem;">'+x.emoji+'</span>'+
-      '<span style="flex:1;font-weight:700;font-size:.88rem;">'+x.name+'</span>'+
-      '<span style="font-family:Fredoka One,cursive;color:var(--green);font-size:.95rem;">🪙'+x.price+'</span>'+
+}
+window._kasseQuery = '';
+
+// Varehylla: alle varer læreren har lagt inn, som trykkbare knapper.
+// Søkefeltet filtrerer hylla direkte (ingen egen resultatliste lenger).
+function renderGroceryButtons() {
+  const grid = document.getElementById('grocery-grid');
+  if (!grid) return;
+  const q = String(window._kasseQuery || '').trim().toLowerCase();
+  const all = (window._groceries || []).slice().sort(function (a, b) {
+    return String(a.name || '').localeCompare(String(b.name || ''), 'nb');
+  });
+  const list = q ? all.filter(function (x) {
+    return String(x.name || '').toLowerCase().includes(q) ||
+           String(x.category || '').toLowerCase().includes(q) ||
+           String(x.emoji || '').includes(q);
+  }) : all;
+  if (!all.length) { grid.innerHTML = '<div class="kasse-grid-empty">Læreren har ikke lagt inn varer ennå – scan varekortene i stedet.</div>'; return; }
+  if (!list.length) { grid.innerHTML = '<div class="kasse-grid-empty">Ingen varer funnet</div>'; return; }
+  grid.innerHTML = list.map(function (x) {
+    return '<button type="button" class="kasse-item" data-key="' + _kEsc(x.fbKey) + '" onclick="addGroceryByKey(this.dataset.key, this)">' +
+      '<span class="kasse-item-emoji">' + _kEsc(x.emoji || '🛒') + '</span>' +
+      '<span class="kasse-item-name">' + _kEsc(x.name || 'Vare') + '</span>' +
+      '<span class="kasse-item-price">' + (Number(x.price) || 0) + ' 🪙</span>' +
       '</button>';
   }).join('');
 }
 
+function filterGrocerySearch(query) {
+  window._kasseQuery = query || '';
+  renderGroceryButtons();
+}
+
+function addGroceryByKey(key, btn) {
+  const g = (window._groceries || []).find(function (x) { return x.fbKey === key; });
+  if (!g) return;
+  addToCart(g.name, g.name, Number(g.price) || 0, g.emoji);
+  try { playScanBeep(); } catch (e) {}
+  if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+}
+
+// Beholdt for eldre kall
 function addToCartFromSearch(emoji, name, price) {
   addToCart(emoji, name, price, emoji);
   var inp = document.getElementById('grocery-search');
-  var res = document.getElementById('grocery-search-results');
   if (inp) inp.value = '';
-  if (res) { res.style.display = 'none'; res.innerHTML = ''; }
+  filterGrocerySearch('');
 }
 
 function addToCart(name, displayName, price, emoji) {
@@ -2113,30 +2127,77 @@ function addToCart(name, displayName, price, emoji) {
 function removeItem(i) { cartTotal -= cart[i].price; cart.splice(i,1); renderCart(); }
 function clearCart()   { cart=[]; cartTotal=0; renderCart(); }
 
+// Like varer vises som én linje med antall. Selve kurven er fortsatt én rad per
+// vare, så betaling, Pizzeria og transaksjoner virker som før.
+function groupCart(items) {
+  const groups = [];
+  (items || []).forEach(function (it) {
+    const emoji = it.emoji || '🛒', name = it.name || 'Vare', price = Number(it.price) || 0;
+    const key = emoji + '|' + name + '|' + price;
+    let g = groups.find(function (x) { return x.key === key; });
+    if (!g) { g = { key: key, emoji: emoji, name: name, price: price, qty: 0 }; groups.push(g); }
+    g.qty++;
+  });
+  return groups;
+}
+window._cartGroups = [];
+function cartInc(gi) {
+  const g = window._cartGroups[gi]; if (!g) return;
+  addToCart(g.name, g.name, g.price, g.emoji);
+}
+function cartDec(gi) {
+  const g = window._cartGroups[gi]; if (!g) return;
+  for (let i = cart.length - 1; i >= 0; i--) {
+    const it = cart[i];
+    if ((it.emoji || '🛒') === g.emoji && (it.name || 'Vare') === g.name && (Number(it.price) || 0) === g.price) { removeItem(i); return; }
+  }
+}
+function varerLabel(n) { return n === 1 ? '1 vare' : n + ' varer'; }
+
+// Stegviseren øverst: 1 Varer → 2 Kort → 3 PIN
+function setKasseStep(step) {
+  document.querySelectorAll('#kasse-steps li').forEach(function (li) {
+    const n = Number(li.dataset.step);
+    li.classList.toggle('active', n === step);
+    li.classList.toggle('done', n < step);
+  });
+}
+
 function renderCart() {
   const el  = document.getElementById('cart-list');
   const btn = document.getElementById('pay-btn');
   const reg = document.getElementById('register-display');
   if (!el) return;
   document.getElementById('register-total').textContent = cartTotal + ' 🪙';
-  // Kompakt SUM-display naar kurven er tom — gir scan-knappen mer plass over folden
+  const label = varerLabel(cart.length);
+  const c1 = document.getElementById('kasse-count');     if (c1) c1.textContent = label;
+  const c2 = document.getElementById('kasse-count-sub'); if (c2) c2.textContent = label;
   if (reg) reg.classList.toggle('is-empty', !cart.length);
+  const pinOpen = document.getElementById('cashpay-overlay')?.classList.contains('open');
+  if (!pinOpen) setKasseStep(cart.length ? 2 : 1);
   if (btn) {
     btn.disabled = !cart.length;
-    btn.style.opacity = cart.length ? '1' : '0.4';
-    // Vis beloep paa knappen naar kurven har varer — motivasjon for eleven
     btn.innerHTML = cart.length
-      ? '💳 Betal <span class="pay-amount">' + cartTotal + ' 🪙</span>'
-      : '📷 Scan elevens kort for betaling';
+      ? '<span><span class="kasse-pay-main">Betal ' + cartTotal + ' 🪙</span><span class="kasse-pay-sub">Neste: scan kundens bankkort</span></span><span class="kasse-pay-ico" aria-hidden="true">💳</span>'
+      : '<span><span class="kasse-pay-main">Legg i varer først</span><span class="kasse-pay-sub">Scan eller trykk på en vare</span></span><span class="kasse-pay-ico" aria-hidden="true">💳</span>';
   }
-  if (!cart.length) { el.innerHTML='<div class="empty-state"><div class="empty-icon">🛒</div><div style="font-weight:700;">Ingen varer ennå</div></div>'; return; }
-  el.innerHTML = cart.map((item,i) => `
-    <div class="cart-item">
-      <div class="cart-emoji">${item.emoji}</div>
-      <div class="cart-name">${item.name}</div>
-      <div class="cart-price">🪙${item.price}</div>
-      <button class="cart-remove" onclick="removeItem(${i})">✕</button>
-    </div>`).join('');
+  const groups = window._cartGroups = groupCart(cart);
+  if (!groups.length) {
+    el.innerHTML = '<div class="kasse-empty"><div class="ico" aria-hidden="true">🛒</div><b>Kurven er tom</b><div>Scan første vare for å starte</div></div>';
+    return;
+  }
+  el.innerHTML = groups.map(function (g, i) {
+    return '<div class="kasse-line">' +
+      '<div class="kasse-line-emoji">' + _kEsc(g.emoji) + '</div>' +
+      '<div class="kasse-line-info"><div class="kasse-line-name">' + _kEsc(g.name) + '</div><div class="kasse-line-unit">' + g.price + ' 🪙 stk</div></div>' +
+      '<div class="kasse-qty">' +
+        '<button type="button" onclick="cartDec(' + i + ')" aria-label="Én færre ' + _kEsc(g.name) + '">−</button>' +
+        '<b>' + g.qty + '</b>' +
+        '<button type="button" onclick="cartInc(' + i + ')" aria-label="Én til ' + _kEsc(g.name) + '">+</button>' +
+      '</div>' +
+      '<div class="kasse-line-sum">' + (g.price * g.qty) + '</div>' +
+    '</div>';
+  }).join('');
 }
 
 // ── NEW PAYMENT FLOW: cashier scans student card, student confirms with PIN ──
@@ -2179,34 +2240,54 @@ async function handleCashierCustomerCardScan(fbKey) {
   showCashierPayPin();
 }
 
+// Lekemodus gjelder Pizzeriaen og butikken hver for seg
+function cashpayIsPlayOnly() {
+  return window._restPayingKey
+    ? !!(window._settings && window._settings.realPaymentsRest14 === false)
+    : !!(window._settings && window._settings.realPayments14 === false);
+}
+
 function showCashierPayPin() {
   const s = _cashierPayStudent;
   if (!s) return;
 
-  // Render cart on the PIN screen
+  // Kjøpet, gruppert (Eple × 2)
   const list = document.getElementById('cashpay-cart-list');
   if (list) {
-    if (_cashierPayCart.length) {
-      list.innerHTML = _cashierPayCart.map(it =>
-        `<div style="display:flex;align-items:center;gap:.5rem;padding:.4rem .25rem;border-bottom:1px solid rgba(0,0,0,.05);">
-          <span style="font-size:1.4rem;">${it.emoji||'🛒'}</span>
-          <span style="flex:1;font-weight:700;color:var(--green-dark,#04342C);font-size:.9rem;">${it.name||'Vare'}</span>
-          <span style="font-weight:800;color:var(--green-dark,#04342C);">🪙${it.price||0}</span>
-        </div>`
-      ).join('');
-    } else {
-      list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:.85rem;padding:.5rem;">Ingen varer i kvitteringen</div>';
-    }
+    const groups = groupCart(_cashierPayCart);
+    list.innerHTML = groups.length
+      ? groups.map(function (g) {
+          return '<div class="cashpay-line"><span>' + _kEsc(g.emoji) + ' ' + _kEsc(g.name) + (g.qty > 1 ? ' <em>× ' + g.qty + '</em>' : '') + '</span><span>' + (g.price * g.qty) + '</span></div>';
+        }).join('')
+      : '<div class="cashpay-line"><span>Ingen varer i kvitteringen</span></div>';
   }
-  document.getElementById('cashpay-student').textContent = (s.firstName || s.name || 'Elev');
+  const name = s.firstName || s.name || 'Elev';
+  document.getElementById('cashpay-student').textContent = name;
+  const ini = document.getElementById('cashpay-initial');
+  if (ini) ini.textContent = String(name).charAt(0).toUpperCase();
   document.getElementById('cashpay-total').textContent   = _cashierPayTotal + ' 🪙';
   document.getElementById('cashpay-error').textContent   = '';
 
-  // Play-only banner
-  const playOnly = (window._settings && window._settings.realPayments14 === false);
+  const playOnly = cashpayIsPlayOnly();
   document.getElementById('cashpay-mode-banner').style.display = playOnly ? 'block' : 'none';
 
+  // Saldo før → etter: eleven ser hva kjøpet gjør med kontoen før PIN tastes
+  const bal   = Number(s.balance) || 0;
+  const after = bal - (_cashierPayTotal || 0);
+  const saldo = document.getElementById('cashpay-saldo');
+  if (saldo) {
+    saldo.style.display = playOnly ? 'none' : '';
+    saldo.classList.toggle('short', after < 0);
+    document.getElementById('cashpay-bal-before').textContent = bal + ' 🪙';
+    document.getElementById('cashpay-bal-after').textContent  = after < 0 ? 'Mangler ' + (-after) : after + ' 🪙';
+  }
+  const shortMsg = document.getElementById('cashpay-short-msg');
+  if (shortMsg) shortMsg.style.display = (!playOnly && after < 0) ? 'block' : 'none';
+
+  const hintEl = document.getElementById('cashpay-hint');
+  if (hintEl) hintEl.textContent = window._restPayingKey ? 'Servitøren snur seg bort mens du taster' : 'Kassereren snur seg bort mens du taster';
   updateCashpayDots();
+  setKasseStep(3);
   document.getElementById('cashpay-overlay').classList.add('open');
   try { playScanBeep(); } catch(e){}
 }
@@ -2217,21 +2298,16 @@ function hideCashierPayPin() {
   _cashierPayCart    = [];
   _cashierPayTotal   = 0;
   _cashierPayPin     = '';
+  setKasseStep(cart.length ? 2 : 1);
 }
 
 function updateCashpayDots() {
   for (let i=0;i<4;i++) {
     const d = document.getElementById('cashpay-dot-'+i);
     if (!d) continue;
-    if (i < _cashierPayPin.length) {
-      d.classList.add('filled');
-      d.style.background = 'var(--amber,#F4A261)';
-      d.style.borderColor = 'var(--amber,#F4A261)';
-    } else {
-      d.classList.remove('filled');
-      d.style.background = '';
-      d.style.borderColor = 'rgba(0,0,0,.25)';
-    }
+    d.classList.toggle('filled', i < _cashierPayPin.length);
+    d.style.background = '';
+    d.style.borderColor = '';
   }
 }
 
@@ -2256,10 +2332,9 @@ async function checkCashpayPin() {
   }
 
   const amount   = _cashierPayTotal || 0;
-  const playOnly = window._restPayingKey
-    ? (window._settings && window._settings.realPaymentsRest14 === false)
-    : (window._settings && window._settings.realPayments14 === false);
+  const playOnly = cashpayIsPlayOnly();
   const fbKey    = s.fbKey;
+  let newBal     = null;
 
   if (!playOnly) {
     // REAL payment – check balance
@@ -2271,7 +2346,7 @@ async function checkCashpayPin() {
       return;
     }
     // Deduct from student's balance
-    const newBal = (s.balance || 0) - amount;
+    newBal = (s.balance || 0) - amount;
     try {
       await window._update(window._ref(window._db,'students14/'+fbKey), { balance: newBal });
     } catch(e){}
@@ -2287,16 +2362,64 @@ async function checkCashpayPin() {
   }
 
   // Success – close PIN overlay, clear cart, show confirmation
-  const studentName = s.firstName || s.name || 'Elev';
+  const studentName  = s.firstName || s.name || 'Elev';
+  const wasRest      = !!window._restPayingKey;          // Pizzeriaen beholder sin egen melding
+  const receiptItems = groupCart(_cashierPayCart);
   hideCashierPayPin();
   clearCart();
   playSuccessChime();
   if (typeof restOnPaid === 'function') { try { restOnPaid(fbKey, amount); } catch(e){} }
+  if (!wasRest) { showKasseReceipt(studentName, receiptItems, amount, newBal, playOnly); return; }
   if (playOnly) {
     showSuccess('🎮','Lekekjøp godkjent!',`${studentName} – ${amount} 🪙`,'Ingen mynter ble trukket fra konto');
   } else {
     showSuccess('✅','Betalt!',`${studentName} – ${amount} 🪙`,'Mynter er trukket fra elevens konto');
   }
+}
+
+// «Betalt!»-skjerm med kvittering. Går videre til neste kunde av seg selv etter 10 s.
+let _kasseDoneTimer = null;
+function showKasseReceipt(name, items, total, newBal, playOnly) {
+  const ov = document.getElementById('kasse-done');
+  if (!ov) { showSuccess('✅','Betalt!', name + ' – ' + total + ' 🪙', ''); return; }
+  document.getElementById('kasse-done-title').textContent = playOnly ? 'Lekekjøp godkjent!' : 'Betalt!';
+  document.getElementById('kasse-done-text').innerHTML = playOnly
+    ? 'Takk for handelen, ' + _kEsc(name) + '. Dette var et lekekjøp – ingen mynter ble trukket.'
+    : 'Takk for handelen, ' + _kEsc(name) + '. Du har <b>' + newBal + ' 🪙</b> igjen.';
+  let when = '';
+  try { when = new Date().toLocaleString('nb-NO', { weekday:'long', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); } catch(e){}
+  document.getElementById('kasse-slip-date').textContent = when;
+  document.getElementById('kasse-slip-lines').innerHTML = (items || []).map(function (g) {
+    return '<div class="kasse-slip-line"><span>' + _kEsc(g.emoji) + ' ' + _kEsc(g.name) + ' × ' + g.qty + '</span><span>' + (g.price * g.qty) + '</span></div>';
+  }).join('');
+  document.getElementById('kasse-slip-total').textContent = total + ' 🪙';
+  document.getElementById('kasse-slip-who').textContent = 'Kunde: ' + name;
+  document.getElementById('kasse-slip-bal').textContent = playOnly ? 'Lekekjøp' : 'Saldo: ' + newBal + ' 🪙';
+  ov.classList.add('open');
+
+  clearInterval(_kasseDoneTimer);
+  let left = 10;
+  const auto = document.getElementById('kasse-done-auto');
+  if (auto) auto.textContent = 'Ny kunde om ' + left + ' sekunder';
+  _kasseDoneTimer = setInterval(function () {
+    left--;
+    if (left <= 0) { kasseNextCustomer(); return; }
+    if (auto) auto.textContent = 'Ny kunde om ' + left + ' sekunder';
+  }, 1000);
+}
+function kasseCloseReceipt() {
+  clearInterval(_kasseDoneTimer); _kasseDoneTimer = null;
+  document.getElementById('kasse-done')?.classList.remove('open');
+}
+function kasseNextCustomer() {
+  kasseCloseReceipt();
+  const inp = document.getElementById('grocery-search');
+  if (inp) inp.value = '';
+  filterGrocerySearch('');
+}
+function kasseDoneExit() {
+  kasseCloseReceipt();
+  goToSplash();
 }
 
 function cancelCashpayPin() {
@@ -2585,7 +2708,7 @@ function tbRender(animateLast) {
   if (!tray || !sumBox || !sumVal || !hint) return;
   const sum = tbSum();
   if (!_tbPlaced.length) {
-    tray.innerHTML = '<div class="tb-tray-empty">Trykk på mynter og sedler under – eller dra dem hit</div>';
+    tray.innerHTML = '<div class="tb-tray-empty">Trykk på mynter og sedler – eller dra dem hit</div>';
   } else {
     tray.innerHTML = _tbPlaced.map((v, i) =>
       `<button type="button" class="${v >= 50 ? 'tb-bill' : 'tb-coin'}${animateLast && i === _tbPlaced.length - 1 ? ' tb-new' : ''}" data-v="${v}" onclick="tbRemove(${i})" aria-label="Ta bort ${v}">${v}</button>`
@@ -2596,12 +2719,12 @@ function tbRender(animateLast) {
   const ok = sum === _tbTarget && _tbTarget > 0;
   if (ok) {
     sumBox.classList.add('ok');
-    hint.textContent = 'Det stemmer! 🎉'; hint.style.color = '#7FD1B9';
+    hint.textContent = 'Det stemmer! 🎉'; hint.style.color = '#1D7A5C';
   } else if (sum > _tbTarget) {
     sumBox.classList.add('over');
     hint.textContent = 'Litt for mye – ta bort ' + (sum - _tbTarget) + ' 🪙 (trykk på en mynt i brettet)'; hint.style.color = '';
   } else if (_tbPlaced.length) {
-    hint.textContent = 'Litt for lite – mangler ' + (_tbTarget - sum) + ' 🪙'; hint.style.color = 'rgba(255,255,255,.8)';
+    hint.textContent = 'Litt for lite – mangler ' + (_tbTarget - sum) + ' 🪙'; hint.style.color = '#4f6b58';
   } else {
     hint.textContent = ''; hint.style.color = '';
   }
@@ -2828,8 +2951,8 @@ function restRenderSummary() {
   const el = document.getElementById('rest-summary'); const btn = document.getElementById('rest-send-btn');
   if (!el) return;
   const items = restSelectedItems();
-  let h = _restTable ? `<span class="rest-chip">Bord ${_restTable}</span>` : `<span class="rest-chip warn">Velg bord</span>`;
-  h += items.map(it => `<span class="rest-chip">${restEsc(it.name)}</span>`).join('');
+  let h = _restTable ? `<span class="rest-chip rest-chip-table">Bord ${_restTable}</span>` : `<span class="rest-chip warn">Velg bord først</span>`;
+  h += items.map(it => `<span class="rest-chip">${it.img ? `<img src="${it.img}" alt="">` : `<span class="rest-chip-emo">${it.emoji || '🍕'}</span>`}${restEsc(it.name)}</span>`).join('');
   el.innerHTML = h;
   if (btn) { const ok = !!_restTable; btn.disabled = !ok; btn.style.opacity = ok ? '1' : '.5'; }
 }
@@ -2866,7 +2989,7 @@ function restRenderMine() {
   const recentPaid = Date.now() - 60 * 60 * 1000;
   const mine = Object.entries(_restOrders).map(([k, v]) => ({ ...v, _key: k }))
     .filter(o => o.waiter === me && (o.status !== 'paid' || (o.updatedAt || 0) > recentPaid))
-    .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    .sort((a, b) => ((b.status === 'ready') - (a.status === 'ready')) || (b.ts || 0) - (a.ts || 0));
   const ready = mine.filter(o => o.status === 'ready').length;
   if (badge) { badge.style.display = ready ? '' : 'none'; badge.textContent = ready; }
   if (!mine.length) { el.innerHTML = `<div class="rest-empty"><img src="bilder/pizzeria/14_servitor.webp" alt="">Ingen bestillinger ennå. Trykk «Ny bestilling» for å begynne.</div>`; return; }
@@ -2908,7 +3031,9 @@ function restRenderActiveBar() {
 function restOpenSum(key) {
   const o = _restOrders[key]; if (!o) return;
   _restSumKey = key; _restSumInput = ''; _restSumTries = 0;
-  document.getElementById('rest-sum-items').innerHTML = (o.items || []).map(it => `<div><span>${restEsc(it.name)}</span><span>${it.price} 🪙</span></div>`).join('');
+  document.getElementById('rest-sum-items').innerHTML = (o.items || []).map(it => `<div class="rest-sum-row">${restItemHtml(it, 40)}<span class="nm">${restEsc(it.name)}</span><span class="pr">${it.price} 🪙</span></div>`).join('');
+  const tEl = document.getElementById('rest-sum-table'); if (tEl) tEl.textContent = 'Bord ' + o.table + (o.guest ? ' · ' + o.guest : '');
+  document.getElementById('rest-sum-overlay').classList.remove('solved');
   document.getElementById('rest-sum-error').textContent = '';
   document.getElementById('rest-sum-actions').style.display = 'none';
   // Knappeteksten forteller hva som kommer: tellebrett først (hvis tellehjelp er på), ellers rett til kortscan
@@ -2935,7 +3060,7 @@ function restSumCheck() {
   if (guess === Number(o.total)) {
     err.textContent = '';
     document.querySelector('#rest-sum-overlay .rest-sum-display').classList.add('ok');
-    document.getElementById('rest-sum-actions').style.display = '';
+    document.getElementById('rest-sum-actions').style.display = ''; document.getElementById('rest-sum-overlay').classList.add('solved');
     if (typeof playSuccessChime === 'function') playSuccessChime();
     // Tellehjelp på: gå rett videre til tellebrettet – ingen ekstra knappetrykk
     if (typeof tellehjelpOn === 'function' && tellehjelpOn()) setTimeout(restStartPayment, 700);
@@ -2947,7 +3072,7 @@ function restSumCheck() {
     _restSumInput = String(o.total); restSumRender();
     err.textContent = 'Riktig sum er ' + o.total + ' – legg sammen én og én neste gang!';
     document.querySelector('#rest-sum-overlay .rest-sum-display').classList.add('ok');
-    document.getElementById('rest-sum-actions').style.display = '';
+    document.getElementById('rest-sum-actions').style.display = ''; document.getElementById('rest-sum-overlay').classList.add('solved');
     if (typeof tellehjelpOn === 'function' && tellehjelpOn()) setTimeout(restStartPayment, 1800);
   } else {
     err.textContent = guess < o.total ? 'Litt for lite – tell en gang til!' : 'Litt for mye – tell en gang til!';

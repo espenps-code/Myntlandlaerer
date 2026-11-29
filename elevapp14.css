@@ -556,3 +556,255 @@
   @media (prefers-reduced-motion:reduce){.tb-actions .action-btn-green:not(:disabled),.tb-tray .tb-new{animation:none;}}
   @media (max-height:700px){.tb-tray{min-height:80px;} .tb-coin{width:54px;height:54px;font-size:1.3rem;} .tb-coin[data-v="20"]{width:62px;height:62px;} .tb-bill{height:46px;width:88px;} .tb-bill[data-v="100"]{width:98px;} .tb-sum span:last-child{font-size:1.5rem;} .pin-overlay #tellebrett-overlay{padding:1rem;}}
   /* ═══════════════ /TELLEBRETT ═══════════════ */
+
+/* ═══════════════ KASSEN v2 (2026-11-30) ═══════════════
+   Kvittering med gruppering, stegviser, varehylle, PIN i to kolonner, «Betalt!»-skjerm.
+   Ligger sist i fila så den overstyrer det eldre kasse-oppsettet over. */
+.kasse-top{background:var(--green-dark);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.kasse-back{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-family:'Nunito',sans-serif;font-weight:800;font-size:.95rem;cursor:pointer;}
+.kasse-title{font-family:'Fredoka One',cursive;font-size:1.6rem;color:var(--amber);}
+.kasse-steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;}
+.kasse-steps li{display:flex;align-items:center;gap:6px;padding:4px 12px 4px 4px;border-radius:999px;background:rgba(255,255,255,.12);font-weight:800;font-size:.85rem;color:#fff;}
+.kasse-steps li span{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:.8rem;box-sizing:border-box;}
+.kasse-steps li.active{background:var(--amber);color:var(--green-dark);font-weight:900;}
+.kasse-steps li.active span{background:var(--green-dark);color:var(--amber);border-color:var(--green-dark);}
+.kasse-steps li.done span{background:var(--green);border-color:var(--green);color:#fff;}
+@media (max-width:520px){.kasse-steps{width:100%;justify-content:center;}.kasse-title{font-size:1.3rem;}}
+
+.kasse-receipt{background:#fff;border-radius:20px;box-shadow:0 2px 0 var(--border),0 10px 30px rgba(8,80,65,.08);display:flex;flex-direction:column;overflow:hidden;margin-bottom:1rem;}
+.kasse-receipt-head{padding:14px 18px 10px;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px dashed var(--border);}
+.kasse-receipt-title{font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--green-dark);}
+.kasse-count{font-size:.85rem;font-weight:800;color:var(--muted);}
+.kasse-lines{padding:4px 10px;min-height:120px;}
+.kasse-line{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--green-light);}
+.kasse-line:last-child{border-bottom:none;}
+.kasse-line-emoji{width:46px;height:46px;border-radius:14px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;}
+.kasse-line-info{flex:1;min-width:0;}
+.kasse-line-name{font-weight:900;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kasse-line-unit{font-size:.78rem;font-weight:700;color:var(--muted);}
+.kasse-qty{display:flex;align-items:center;gap:2px;background:var(--bg);border-radius:14px;padding:3px;}
+.kasse-qty button{width:44px;height:44px;border:none;border-radius:11px;background:#fff;color:var(--green-dark);font-size:1.4rem;font-weight:900;cursor:pointer;}
+.kasse-qty button:active{transform:scale(.92);}
+.kasse-qty b{min-width:24px;text-align:center;font-family:'Fredoka One',cursive;font-weight:400;font-size:1.2rem;color:var(--green-dark);}
+.kasse-line-sum{min-width:48px;text-align:right;font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--green-dark);}
+.kasse-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:2rem 1rem;text-align:center;color:var(--muted);font-weight:700;height:100%;box-sizing:border-box;}
+.kasse-empty .ico{font-size:2.6rem;opacity:.5;}
+.kasse-empty b{color:var(--green-dark);font-size:1.1rem;}
+
+#screen-cashier .kasse-receipt .register-display{background:#06372D;margin:0 10px 10px;border-radius:16px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:10px;}
+#screen-cashier .kasse-receipt .register-label{color:#9fd9c4;font-size:.8rem;font-weight:900;letter-spacing:1.5px;}
+.kasse-count-sub{color:#cfeee3;font-size:.85rem;font-weight:700;margin-top:2px;}
+#screen-cashier .kasse-receipt .register-total{font-family:'Fredoka One',cursive;font-size:3rem;line-height:1;color:var(--amber);white-space:nowrap;}
+#screen-cashier .kasse-receipt .register-display.is-empty .register-total{font-size:3rem;opacity:.55;}
+
+.kasse-scan{width:100%;min-height:96px;border:none;border-radius:20px;background:var(--green);box-shadow:0 5px 0 var(--green-dark);color:#fff;display:flex;align-items:center;gap:16px;padding:14px 22px;text-align:left;cursor:pointer;margin-bottom:1rem;font-family:'Nunito',sans-serif;}
+.kasse-scan:active{transform:translateY(3px);box-shadow:0 2px 0 var(--green-dark);}
+.kasse-scan-ico{width:64px;height:64px;border-radius:18px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0;}
+.kasse-scan b{display:block;font-family:'Fredoka One',cursive;font-weight:400;font-size:1.9rem;line-height:1.05;}
+.kasse-scan small{display:block;font-size:.95rem;font-weight:700;color:var(--green-light);margin-top:3px;}
+
+.kasse-shelf{background:#fff;border-radius:20px;padding:14px;box-shadow:0 2px 0 var(--border);margin-bottom:1rem;display:flex;flex-direction:column;gap:12px;}
+.kasse-shelf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.kasse-shelf-title{font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--green-dark);}
+#screen-cashier .grocery-search-input{flex:1;width:auto;min-width:160px;max-width:300px;min-height:44px;border:2px solid var(--border);border-radius:14px;background:var(--bg);}
+.kasse-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;}
+.kasse-item{min-height:100px;border:2px solid var(--green-light);border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 6px;cursor:pointer;font-family:'Nunito',sans-serif;transition:transform .1s,border-color .1s;}
+.kasse-item:active{transform:scale(.94);border-color:var(--green);}
+.kasse-item.pop{animation:kassePop .35s ease;}
+@keyframes kassePop{40%{transform:scale(1.08);border-color:var(--amber);background:var(--amber-light);}}
+.kasse-item-emoji{font-size:1.9rem;line-height:1;}
+.kasse-item-name{font-weight:900;font-size:.88rem;color:var(--text);text-align:center;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.kasse-item-price{font-size:.8rem;font-weight:800;color:#1D7A5C;}
+.kasse-grid-empty{grid-column:1/-1;text-align:center;color:var(--muted);font-weight:700;font-size:.9rem;padding:1rem;}
+
+.kasse-pay-row{display:flex;gap:12px;align-items:stretch;}
+.kasse-pay{flex:1;min-height:88px;border:none;border-radius:20px;background:var(--amber);color:var(--green-dark);box-shadow:0 5px 0 var(--amber-dark);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;cursor:pointer;font-family:'Nunito',sans-serif;text-align:left;}
+.kasse-pay:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 var(--amber-dark);}
+.kasse-pay:disabled{background:#e3ece6;color:#4f6b58;box-shadow:none;cursor:default;}
+.kasse-pay-main{display:block;font-family:'Fredoka One',cursive;font-size:1.7rem;line-height:1.05;}
+.kasse-pay-sub{display:block;font-size:.9rem;font-weight:800;margin-top:3px;}
+.kasse-pay-ico{font-size:2rem;}
+.kasse-clear{width:104px;flex-shrink:0;border:2px solid var(--border);border-radius:20px;background:#fff;color:var(--green-dark);font-family:'Nunito',sans-serif;font-weight:900;font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;}
+
+/* iPad: alt på én skjerm – kvitteringen og varehylla scroller hver for seg */
+@media (min-width:700px) and (min-height:600px){
+  #screen-cashier.active{height:100vh;height:100dvh;overflow:hidden;}
+  #screen-cashier .cashier-content{flex:1;min-height:0;max-width:1180px;width:100%;margin:0 auto;padding:20px;box-sizing:border-box;display:grid;grid-template-columns:minmax(340px,44%) minmax(0,1fr);gap:20px;align-items:stretch;overflow:hidden;}
+  #screen-cashier .cashier-left{grid-column:1;display:flex;flex-direction:column;gap:0;min-height:0;margin-bottom:0;}
+  #screen-cashier .kasse-lines{flex:1;min-height:0;overflow-y:auto;}
+  #screen-cashier .cashier-actions{grid-column:2;display:flex;flex-direction:column;gap:16px;min-height:0;}
+  #screen-cashier .kasse-scan,#screen-cashier .kasse-shelf{margin-bottom:0;}
+  #screen-cashier .kasse-scan,#screen-cashier .kasse-pay-row{flex-shrink:0;}
+  #screen-cashier .kasse-shelf{flex:1;min-height:0;}
+  #screen-cashier .kasse-grid{flex:1;min-height:0;overflow-y:auto;align-content:start;padding:2px;}
+}
+
+/* PIN-skjermen (brukes også av Pizzeriaen) */
+#cashpay-overlay{background:rgba(6,55,45,.97);padding:1.25rem;overflow-y:auto;}
+.cashpay-card{background:#fff;border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.35);width:100%;max-width:1000px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden;margin:auto;}
+.cashpay-left{background:var(--bg);padding:26px;display:flex;flex-direction:column;gap:14px;min-width:0;}
+.cashpay-right{padding:26px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;}
+.cashpay-who{display:flex;align-items:center;gap:12px;}
+.cashpay-avatar{width:56px;height:56px;border-radius:16px;background:var(--amber);color:var(--green-dark);display:flex;align-items:center;justify-content:center;font-family:'Fredoka One',cursive;font-size:1.7rem;flex-shrink:0;}
+.cashpay-who small{display:block;font-size:.85rem;font-weight:800;color:var(--muted);}
+.cashpay-who strong{display:block;font-family:'Fredoka One',cursive;font-weight:400;font-size:1.7rem;color:var(--green-dark);line-height:1.1;}
+#cashpay-cart-list{background:#fff;border:2px solid var(--green-light);border-radius:16px;padding:4px 16px;max-height:220px;overflow-y:auto;font-family:'Nunito',sans-serif;}
+.cashpay-line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--green-light);font-weight:800;font-size:1rem;color:var(--text);}
+.cashpay-line:last-child{border-bottom:none;}
+.cashpay-line em{font-style:normal;color:var(--muted);}
+.cashpay-sum{background:var(--green-dark);border-radius:16px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;}
+.cashpay-sum span{font-size:.85rem;font-weight:900;letter-spacing:1.5px;color:#9fd9c4;}
+#cashpay-total{font-family:'Fredoka One',cursive;font-weight:400;font-size:2.4rem;line-height:1;color:var(--amber);}
+.cashpay-saldo{background:#fff;border:2px solid var(--green-light);border-radius:16px;padding:12px 18px;display:flex;align-items:center;justify-content:space-around;gap:8px;text-align:center;}
+.cashpay-saldo small{display:block;font-size:.8rem;font-weight:800;color:var(--muted);}
+.cashpay-saldo b{display:block;font-family:'Fredoka One',cursive;font-weight:400;font-size:1.6rem;color:var(--green-dark);}
+.cashpay-saldo .arrow{font-size:1.5rem;color:var(--green);}
+.cashpay-saldo.short{border-color:var(--coral);background:var(--coral-light);}
+.cashpay-saldo.short .after b{color:#a3401d;}
+.cashpay-short-msg{font-size:.9rem;font-weight:800;color:#a3401d;text-align:center;}
+.cashpay-banner{background:#FFF6DD;border:2px dashed var(--amber);border-radius:12px;padding:.55rem .75rem;font-size:.85rem;color:#854F0B;font-weight:800;text-align:center;}
+.cashpay-title{font-family:'Fredoka One',cursive;font-size:1.7rem;color:var(--green-dark);text-align:center;}
+.cashpay-hint{font-size:.95rem;font-weight:700;color:var(--muted);text-align:center;margin-top:-6px;}
+#cashpay-overlay .pin-overlay-dots{margin:4px 0;}
+#cashpay-overlay .pin-overlay-dot{width:24px;height:24px;border:3px solid var(--border);box-sizing:border-box;}
+#cashpay-overlay .pin-overlay-dot.filled{background:var(--green);border-color:var(--green);}
+#cashpay-error{color:#C0392B;font-size:.9rem;font-weight:800;text-align:center;min-height:22px;}
+#cashpay-overlay .pin-overlay-numpad{width:100%;max-width:340px;gap:10px;}
+#cashpay-overlay .pin-overlay-btn{min-height:68px;padding:0;border-radius:18px;background:var(--bg);border:2px solid var(--border);box-shadow:0 3px 0 var(--border);color:var(--green-dark);font-size:1.9rem;}
+#cashpay-overlay .pin-overlay-btn:active{transform:translateY(2px);box-shadow:none;background:var(--green-light);}
+#cashpay-overlay .pin-overlay-btn.cancel{background:#fff;border-color:var(--coral-light);box-shadow:none;color:#a3401d;font-family:'Nunito',sans-serif;font-weight:900;font-size:1rem;}
+#cashpay-overlay .pin-overlay-btn.del{background:#fff;color:var(--green-dark);font-size:1.5rem;}
+@media (max-width:760px){.cashpay-card{grid-template-columns:1fr;}.cashpay-left,.cashpay-right{padding:18px;}}
+
+/* «Betalt!»-skjermen */
+.kasse-done{display:none;position:fixed;inset:0;z-index:650;background:#167A5B;overflow-y:auto;padding:2rem;}
+.kasse-done.open{display:flex;}
+.kasse-done-inner{margin:auto;width:100%;max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:48px;align-items:center;}
+.kasse-done-msg{color:#fff;display:flex;flex-direction:column;gap:16px;}
+.kasse-done-check{width:110px;height:110px;border-radius:50%;background:#fff;color:#167A5B;display:flex;align-items:center;justify-content:center;font-size:4rem;font-weight:900;box-shadow:0 8px 0 var(--green-dark);animation:kasseDoneIn .5s cubic-bezier(.3,1.6,.5,1);}
+@keyframes kasseDoneIn{from{transform:scale(.3);opacity:0;}}
+.kasse-done-msg h2{margin:0;font-family:'Fredoka One',cursive;font-weight:400;font-size:4.6rem;line-height:1;color:#fff;}
+.kasse-done-msg p{margin:0;font-size:1.4rem;font-weight:800;line-height:1.45;max-width:480px;}
+.kasse-done-msg p b{background:var(--green-dark);color:var(--amber);padding:2px 10px;border-radius:10px;white-space:nowrap;font-weight:900;}
+.kasse-done-btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;}
+.kasse-next{min-height:84px;padding:0 32px;border:none;border-radius:20px;background:var(--amber);color:var(--green-dark);box-shadow:0 6px 0 var(--amber-dark);font-family:'Fredoka One',cursive;font-size:1.9rem;cursor:pointer;}
+.kasse-next:active{transform:translateY(3px);box-shadow:0 3px 0 var(--amber-dark);}
+.kasse-done-exit{min-height:84px;padding:0 24px;border:2px solid rgba(255,255,255,.65);border-radius:20px;background:transparent;color:#fff;font-family:'Nunito',sans-serif;font-weight:900;font-size:1.05rem;cursor:pointer;}
+.kasse-done-auto{font-size:.95rem;font-weight:700;color:#E1F5EE;}
+.kasse-slip{background:#fff;border-radius:6px 6px 22px 22px;padding:26px;box-shadow:0 24px 60px rgba(6,55,45,.35);transform:rotate(1.5deg);display:flex;flex-direction:column;gap:12px;color:var(--text);}
+.kasse-slip-head{text-align:center;}
+.kasse-slip-head b{display:block;font-family:'Fredoka One',cursive;font-weight:400;font-size:1.5rem;color:var(--green-dark);}
+.kasse-slip-head small{font-size:.85rem;font-weight:700;color:var(--muted);}
+.kasse-slip hr{border:none;border-top:2px dashed var(--border);margin:0;}
+#kasse-slip-lines{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;}
+.kasse-slip-line{display:flex;justify-content:space-between;gap:10px;font-weight:800;font-size:1.05rem;}
+.kasse-slip-total{display:flex;justify-content:space-between;align-items:baseline;}
+.kasse-slip-total span{font-size:.9rem;font-weight:900;letter-spacing:1.5px;color:var(--green-dark);}
+.kasse-slip-total b{font-family:'Fredoka One',cursive;font-weight:400;font-size:2.4rem;color:var(--green-dark);}
+.kasse-slip-foot{background:var(--bg);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:.95rem;color:var(--green-dark);}
+@media (max-width:760px){.kasse-done-inner{grid-template-columns:1fr;gap:28px;}.kasse-done-msg h2{font-size:3.4rem;}.kasse-slip{transform:none;}}
+@media (prefers-reduced-motion:reduce){.kasse-done-check,.kasse-item.pop{animation:none;}}
+
+/* ═══════════════ PIZZERIA v2 (2026-11-30): liggende iPad + nye betalingskort ═══════════════ */
+.rest-topbar-ghost{visibility:hidden;}
+.rest-chip{display:inline-flex;align-items:center;gap:6px;}
+.rest-chip img{width:24px;height:24px;object-fit:contain;}
+.rest-chip-emo{font-size:1.1rem;line-height:1;}
+.rest-chip-table{background:var(--green);color:#fff;}
+.rest-panel-title{font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--green-dark);}
+/* Telefon: aktive bestillinger øverst, som før */
+.rest-ny-grid{display:flex;flex-direction:column;}
+.rest-ny-side{display:contents;}
+#rest-active-bar{order:-1;}
+.rest-order-panel .rest-order-summary{margin:8px 0 10px;}
+
+/* Betalingskort (Regn ut regningen + tellebrett) – samme stil som PIN-skjermen */
+#rest-sum-overlay,#tellebrett-overlay{background:rgba(6,55,45,.97);padding:1.25rem;overflow-y:auto;}
+.paycard{background:#fff;border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.35);width:100%;max-width:1000px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden;margin:auto;color:var(--text);}
+.paycard-left{background:var(--bg);padding:26px;display:flex;flex-direction:column;gap:12px;min-width:0;}
+.paycard-right{padding:26px 30px;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;}
+.paycard-title{font-family:'Fredoka One',cursive;font-size:1.7rem;color:var(--green-dark);}
+.paycard-sub{font-weight:900;font-size:1.05rem;color:var(--muted);margin-top:-8px;}
+.paycard-tip{font-size:.9rem;font-weight:700;color:var(--muted);}
+.paycard-cancel{margin-top:auto;min-height:48px;padding:0 28px;border-radius:14px;border:2px solid var(--border);background:#fff;color:var(--green-dark);font-family:'Nunito',sans-serif;font-weight:900;font-size:.95rem;cursor:pointer;}
+.paycard .pin-overlay-numpad{width:100%;max-width:340px;gap:10px;}
+.paycard .pin-overlay-btn{min-height:64px;padding:0;border-radius:18px;background:var(--bg);border:2px solid var(--border);box-shadow:0 3px 0 var(--border);color:var(--green-dark);font-size:1.9rem;}
+.paycard .pin-overlay-btn:active{transform:translateY(2px);box-shadow:none;background:var(--green-light);}
+.paycard .pin-overlay-btn.del{background:#fff;font-size:1.5rem;color:var(--green-dark);}
+.paycard .pin-overlay-btn.ok{background:var(--green);border-color:var(--green-dark);box-shadow:0 3px 0 var(--green-dark);color:#fff;}
+.paycard .pin-overlay-error{color:#C0392B;font-size:.95rem;font-weight:800;text-align:center;min-height:22px;margin:0;}
+.paycard .rest-sum-question{color:var(--green-dark);font-family:'Fredoka One',cursive;font-size:1.4rem;font-weight:400;text-align:center;margin:0;}
+
+/* Regn ut regningen */
+#rest-sum-overlay .rest-sum-items{background:#fff;border:2px solid var(--green-light);border-radius:16px;padding:4px 14px;margin:0;gap:0;overflow-y:auto;max-height:420px;}
+#rest-sum-overlay .rest-sum-items .rest-sum-row{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--green-light);color:var(--text);}
+#rest-sum-overlay .rest-sum-items .rest-sum-row:last-child{border-bottom:none;}
+.rest-sum-row img,.rest-sum-row > div{flex-shrink:0;}
+#rest-sum-overlay .rest-sum-items .rest-sum-row .nm{flex:1;font-weight:800;font-size:1.05rem;color:var(--text);font-family:'Nunito',sans-serif;}
+#rest-sum-overlay .rest-sum-items .rest-sum-row .pr{font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--green-dark);}
+.paycard .rest-sum-display{width:100%;max-width:340px;box-sizing:border-box;background:#06372D;color:var(--amber);border-radius:16px;font-size:2.6rem;min-height:72px;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;}
+.paycard .rest-sum-display.ok{background:var(--green);color:#fff;}
+#rest-sum-overlay.solved .pin-overlay-numpad{display:none;}
+.paycard .rest-sum-actions{width:100%;max-width:340px;margin:0;}
+.paycard .rest-sum-actions .action-btn{margin:0;min-height:88px;font-size:1.5rem;}
+
+/* Tellebrett på hvitt kort */
+#tellebrett-overlay .tb-card{max-width:1000px;padding:0;gap:0;display:grid;background:#fff;}
+#tellebrett-overlay .tb-target{color:var(--green-dark);font-weight:800;text-align:left;font-size:1.05rem;}
+#tellebrett-overlay .tb-target b{color:var(--green-dark);font-size:2rem;}
+#tellebrett-overlay .tb-tray{flex:1;min-height:180px;background:#fff;border:3px dashed var(--border);}
+#tellebrett-overlay .tb-tray.over{background:var(--amber-light);border-color:var(--amber);}
+#tellebrett-overlay .tb-tray-empty{color:var(--muted);font-size:.95rem;}
+#tellebrett-overlay .tb-sum{background:#06372D;padding:12px 18px;}
+#tellebrett-overlay .tb-sum-label{color:#9fd9c4;font-weight:800;}
+#tellebrett-overlay .tb-sum span:last-child{color:var(--amber);font-size:2.2rem;}
+#tellebrett-overlay .tb-sum.ok{background:var(--green);}
+#tellebrett-overlay .tb-sum.over{background:#C0392B;}
+#tellebrett-overlay .tb-sum.ok span,#tellebrett-overlay .tb-sum.over span{color:#fff;}
+#tellebrett-overlay #tb-hint{color:#a3401d;font-size:1rem;}
+#tellebrett-overlay .tb-money{gap:16px;padding:10px 0;flex:1;align-content:center;}
+#tellebrett-overlay .tb-money .tb-coin{width:78px;height:78px;font-size:1.7rem;}
+#tellebrett-overlay .tb-money .tb-coin[data-v="1"]{width:64px;height:64px;font-size:1.4rem;}
+#tellebrett-overlay .tb-money .tb-coin[data-v="20"]{width:90px;height:90px;font-size:1.9rem;}
+#tellebrett-overlay .tb-money .tb-bill{width:128px;height:66px;font-size:1.6rem;}
+#tellebrett-overlay .tb-money .tb-bill[data-v="100"]{width:140px;}
+#tellebrett-overlay .tb-actions{width:100%;max-width:380px;margin:0;}
+#tellebrett-overlay .tb-actions .action-btn{margin-bottom:10px;}
+#tellebrett-overlay .tb-actions .action-btn-green{min-height:80px;font-size:1.4rem;}
+#tellebrett-overlay .tb-actions .action-btn-green:disabled{opacity:1;background:#e3ece6;color:#4f6b58;}
+@media (max-width:760px){.paycard{grid-template-columns:1fr;}.paycard-left,.paycard-right{padding:18px;}}
+
+/* Liggende iPad */
+@media (min-width:700px) and (min-height:500px){
+  /* Rollevalg: to store kort side om side */
+  .rest-choose{max-width:960px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-content:center;}
+  .rest-intro,.rest-hint{grid-column:1/-1;margin:0;}
+  .rest-intro{font-size:2.2rem;}
+  .rest-role-btn{flex-direction:column;text-align:center;justify-content:center;gap:10px;padding:28px 20px;margin:0;min-height:320px;border-width:4px;border-radius:28px;}
+  .rest-role-img{width:170px;height:170px;}
+  .rest-role-btn b{font-size:2.2rem;}
+  .rest-role-btn small{font-size:1rem;}
+  .rest-hint{font-size:1rem;}
+
+  /* Servitør og kjøkken fyller skjermen */
+  #screen-servitor.active,#screen-kjokken.active{height:100vh;height:100dvh;overflow:hidden;}
+  .rest-content{max-width:1180px;}
+  #rest-ny.rest-ny-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:0 20px;overflow:hidden;min-height:0;}
+  .rest-ny-main{overflow-y:auto;min-height:0;padding:4px 4px 24px;}
+  .rest-ny-side{display:flex;flex-direction:column;gap:14px;overflow-y:auto;min-height:0;padding:16px 2px 24px;}
+  #rest-active-bar{order:0;}
+  .rest-order-panel{background:#fff;border:2px solid var(--border);border-radius:20px;padding:14px;box-shadow:0 2px 0 var(--border);}
+  .rest-order-panel .rest-order-summary{border:none;padding:0;min-height:0;background:transparent;}
+  .rest-order-panel .action-btn{margin:0;}
+  .rest-ny-side .rest-active{flex-wrap:wrap;gap:6px 12px;padding:10px 12px;}
+  .rest-ny-side .rest-active .rest-active-table{min-width:0;font-size:1.4rem;}
+  .rest-ny-side .rest-active .action-btn{width:100%;}
+  .rest-menu{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));}
+
+  /* Mine bestillinger og kjøkken: kort i rutenett */
+  #rest-mine{overflow-y:auto;}
+  #rest-mine-list,#rest-kitchen-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-content:start;}
+  #rest-mine-list .rest-card,#rest-kitchen-list .rest-card{margin:0;display:flex;flex-direction:column;}
+  #rest-mine-list .rest-card-actions,#rest-kitchen-list .rest-card-actions{margin-top:auto;}
+  #rest-mine-list .rest-empty,#rest-kitchen-list .rest-empty{grid-column:1/-1;}
+}
