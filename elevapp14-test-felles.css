@@ -1,0 +1,40 @@
+/* =====================================================================
+   Myntland nettbank 1–4 – samme kveldslandskap som nettbanken 5–7
+   (trær, bakke, fjell og måneskinn). Lastes ETTER elevapp14-test.css.
+
+   Bare bakgrunnen på startsiden, innloggingen og nettbanken endres.
+   Butikk, restaurant, servitør og kjøkken er urørt.
+   Angre: fjern lenka til denne fila i bygg-elevapp14-test.js og bygg på nytt.
+   Landskapet er det samme som i elevapp57-test-felles.css – endres det ene,
+   bør det andre følge med.
+   ===================================================================== */
+
+body.nb{
+  /* Landskapet: åtte trær (to store, to mellomstore, fire små lenger bak), bakke og fjell, måneskinn */
+  --f-tre:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 170'%3E%3Crect x='52' y='128' width='16' height='40' fill='%238a5a34' stroke='%23150e26' stroke-width='5'/%3E%3Cg fill='%233f6d24' stroke='%23150e26' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M60 6l34 50H26z'/%3E%3Cpath d='M60 40l44 54H16z' fill='%23497a26'/%3E%3Cpath d='M60 78l54 56H6z' fill='%23558a2a'/%3E%3C/g%3E%3C/svg%3E");
+  --f-tre-bak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 170'%3E%3Crect x='52' y='128' width='16' height='40' fill='%238a5a34' stroke='%23150e26' stroke-width='5'/%3E%3Cg fill='%23335a22' stroke='%23150e26' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M60 6l34 50H26z'/%3E%3Cpath d='M60 40l44 54H16z' fill='%233b6524'/%3E%3Cpath d='M60 78l54 56H6z' fill='%23457228'/%3E%3C/g%3E%3C/svg%3E");
+  --f-bakke:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cg fill='%23453d6b' opacity='.75'%3E%3Cpath d='M0 170L180 70l150 80 190-110 210 120 170-80 200 90 160-70 180 100v80H0z'/%3E%3C/g%3E%3Cpath d='M-20 200V160Q720 96 1460 160v40z' fill='%234f7f22' stroke='%23150e26' stroke-width='5'/%3E%3C/svg%3E");
+  --f-landskap:
+    var(--f-tre), var(--f-tre), var(--f-tre), var(--f-tre),
+    var(--f-tre-bak), var(--f-tre-bak), var(--f-tre-bak), var(--f-tre-bak),
+    var(--f-bakke),
+    radial-gradient(260px 260px at 96% 2%, rgba(242,195,78,.42), rgba(242,195,78,0) 70%),
+    radial-gradient(620px 440px at 4% 0%, rgba(39,179,198,.20), transparent 70%),
+    linear-gradient(180deg,#1c1638 0%, #2a1f3d 46%, #2f3a55 78%, #35544e 100%);
+  --f-landskap-pos:
+    left -18px bottom 26px, right -14px bottom 22px, left 62px bottom 24px, right 74px bottom 24px,
+    left 17% bottom 34px, left 31% bottom 44px, left 66% bottom 46px, left 81% bottom 36px,
+    center bottom, 0 0, 0 0, 0 0;
+  --f-landskap-str:
+    92px auto, 104px auto, 62px auto, 70px auto,
+    44px auto, 34px auto, 38px auto, 48px auto,
+    100% 150px, auto, auto, auto;
+}
+
+.nb #screen-splash.active::before, .nb #screen-login.active::before, .nb #screen-customer.active{
+  background-color:#2a1f3d;
+  background-image:var(--f-landskap);
+  background-repeat:no-repeat;
+  background-position:var(--f-landskap-pos);
+  background-size:var(--f-landskap-str);
+}
