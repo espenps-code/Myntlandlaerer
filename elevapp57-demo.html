@@ -18,7 +18,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Myntland – Min Nettbank (demo)</title>
 <meta name="robots" content="noindex,nofollow">
-<style>/* DEMO: utlogging finnes ikke her */[onclick="nbOpenLogout()"]{display:none!important}@media (max-width:340px){#nb-avatar{display:none!important}}</style>
+<style>/* DEMO: utlogging finnes ikke her */[onclick="nbOpenLogout()"]{display:none!important}@media (max-width:340px){#nb-avatar{display:none!important}}/* DEMO: glasseffekten er tung når to demoer ligger oppå hverandre i rammen på forsiden */*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}</style>
 <!-- Preconnect: starter DNS/TLS-handshake mot Firebase, CDN og fonter tidlig -->
 <link rel="preconnect" href="https://www.gstatic.com">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -1079,6 +1079,17 @@ window.addEventListener('load', function () { setTimeout(function () {
       if ((knapper[i].getAttribute('onclick') || '').indexOf("'" + e.data.tab + "'") >= 0) { knapper[i].click(); break; }
     }
   });
+
+  // Forsiden har to demoer oppå hverandre. Den som ikke vises, slutter å tegne seg.
+  if (iRamme) {
+    try {
+      var ramme = window.frameElement;
+      var settVis = function () { document.documentElement.style.visibility = ramme.classList.contains('is-active') ? '' : 'hidden'; };
+      // Vises straks, men skjules først når forsidens uttoning (0,3 s) er ferdig
+      var vis = function () { if (ramme.classList.contains('is-active')) settVis(); else setTimeout(settVis, 400); };
+      if (ramme && ramme.classList) { vis(); new MutationObserver(vis).observe(ramme, { attributes: true, attributeFilter: ['class'] }); }
+    } catch (e) {}
+  }
 
   if (!iRamme || !iOS) return;
   if (window.innerWidth >= 700 && window.innerHeight >= 600) return;
