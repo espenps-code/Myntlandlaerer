@@ -76,11 +76,14 @@
   }
 
   function glideTo(t) {
-    var from = y, to = centers[t], t0 = performance.now(), swapped = false;
+    var from = y, to = centers[t], t0 = null, swapped = false;
     if (raf) cancelAnimationFrame(raf);
     if (calm.matches || from == null) { y = to; setIcon(t); draw(y, 1); return; }
     var step = function (now) {
-      var p = Math.min(1, (now - t0) / DUR);
+      // Start regnes fra første bilde. I en ramme (demoen på forsiden) går ikke
+      // performance.now() og bildeklokka likt, og da rykket bobla bakover før den gled.
+      if (t0 === null) t0 = now;
+      var p = Math.min(1, Math.max(0, (now - t0) / DUR));
       var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;   // jevn, uten sprett
       if (!swapped && p >= 0.5) { setIcon(t); swapped = true; }
       y = from + (to - from) * e;
