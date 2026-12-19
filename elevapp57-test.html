@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjogIk15bnRsYW5kIEVsZXZhcHAgNVx1MjAxMzciLCAic2hvcnRfbmFtZSI6ICJNeW50bGFuZCA1LTciLCAic3RhcnRfdXJsIjogIi4iLCAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwgImJhY2tncm91bmRfY29sb3IiOiAiIzBkM2Q2ZSIsICJ0aGVtZV9jb2xvciI6ICIjMGQzZDZlIiwgImljb25zIjogW3sic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIWnBaWGRDYjNnOUlqQWdNQ0ExTVRJZ05URXlJajRLSUNBOFpHVm1jejRLSUNBZ0lEeHNhVzVsWVhKSGNtRmthV1Z1ZENCcFpEMGlZbWNpSUhneFBTSXdKU0lnZVRFOUlqQWxJaUI0TWowaU1UQXdKU0lnZVRJOUlqRXdNQ1VpUGdvZ0lDQWdJQ0E4YzNSdmNDQnZabVp6WlhROUlqQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJak1XRTFabUUxSWk4K0NpQWdJQ0FnSUR4emRHOXdJRzltWm5ObGREMGlNVEF3SlNJZ2MzUnZjQzFqYjJ4dmNqMGlJekJrTTJRMlpTSXZQZ29nSUNBZ1BDOXNhVzVsWVhKSGNtRmthV1Z1ZEQ0S0lDQWdJRHhzYVc1bFlYSkhjbUZrYVdWdWRDQnBaRDBpWTI5cGJpSWdlREU5SWpBbElpQjVNVDBpTUNVaUlIZ3lQU0l4TURBbElpQjVNajBpTVRBd0pTSStDaUFnSUNBZ0lEeHpkRzl3SUc5bVpuTmxkRDBpTUNVaUlITjBiM0F0WTI5c2IzSTlJaU5HUkVRNE4wRWlMejRLSUNBZ0lDQWdQSE4wYjNBZ2IyWm1jMlYwUFNJeE1EQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJalJVWTVSakkzSWk4K0NpQWdJQ0E4TDJ4cGJtVmhja2R5WVdScFpXNTBQZ29nSUR3dlpHVm1jejRLSUNBOGNtVmpkQ0IzYVdSMGFEMGlOVEV5SWlCb1pXbG5hSFE5SWpVeE1pSWdjbmc5SWpFeE5DSWdabWxzYkQwaWRYSnNLQ05pWnlraUx6NEtJQ0E4WTJseVkyeGxJR040UFNJeU5UWWlJR041UFNJeU1UQWlJSEk5SWpFek1DSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4amFYSmpiR1VnWTNnOUlqSTFOaUlnWTNrOUlqSXhNQ0lnY2owaU1UQTFJaUJtYVd4c1BTSWpNR1F6WkRabElpQm1hV3hzTFc5d1lXTnBkSGs5SWk0eE9DSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTWpRNElpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l4TVRBaUlHWnZiblF0ZDJWcFoyaDBQU0k1TURBaUlIUmxlSFF0WVc1amFHOXlQU0p0YVdSa2JHVWlJR1pwYkd3OUlpTXdaRE5rTm1VaVBrMDhMM1JsZUhRK0NpQWdQSEpsWTNRZ2VEMGlNVEl3SWlCNVBTSXpPREFpSUhkcFpIUm9QU0l5TnpJaUlHaGxhV2RvZEQwaU5qSWlJSEo0UFNJek1TSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTkRJMklpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l6T0NJZ1ptOXVkQzEzWldsbmFIUTlJamt3TUNJZ2RHVjRkQzFoYm1Ob2IzSTlJbTFwWkdSc1pTSWdabWxzYkQwaUl6QmtNMlEyWlNJK05lS0FremNnUld4bGRqd3ZkR1Y0ZEQ0S1BDOXpkbWMrIiwgInNpemVzIjogIjE5MngxOTIiLCAidHlwZSI6ICJpbWFnZS9zdmcreG1sIn0sIHsic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIWnBaWGRDYjNnOUlqQWdNQ0ExTVRJZ05URXlJajRLSUNBOFpHVm1jejRLSUNBZ0lEeHNhVzVsWVhKSGNtRmthV1Z1ZENCcFpEMGlZbWNpSUhneFBTSXdKU0lnZVRFOUlqQWxJaUI0TWowaU1UQXdKU0lnZVRJOUlqRXdNQ1VpUGdvZ0lDQWdJQ0E4YzNSdmNDQnZabVp6WlhROUlqQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJak1XRTFabUUxSWk4K0NpQWdJQ0FnSUR4emRHOXdJRzltWm5ObGREMGlNVEF3SlNJZ2MzUnZjQzFqYjJ4dmNqMGlJekJrTTJRMlpTSXZQZ29nSUNBZ1BDOXNhVzVsWVhKSGNtRmthV1Z1ZEQ0S0lDQWdJRHhzYVc1bFlYSkhjbUZrYVdWdWRDQnBaRDBpWTI5cGJpSWdlREU5SWpBbElpQjVNVDBpTUNVaUlIZ3lQU0l4TURBbElpQjVNajBpTVRBd0pTSStDaUFnSUNBZ0lEeHpkRzl3SUc5bVpuTmxkRDBpTUNVaUlITjBiM0F0WTI5c2IzSTlJaU5HUkVRNE4wRWlMejRLSUNBZ0lDQWdQSE4wYjNBZ2IyWm1jMlYwUFNJeE1EQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJalJVWTVSakkzSWk4K0NpQWdJQ0E4TDJ4cGJtVmhja2R5WVdScFpXNTBQZ29nSUR3dlpHVm1jejRLSUNBOGNtVmpkQ0IzYVdSMGFEMGlOVEV5SWlCb1pXbG5hSFE5SWpVeE1pSWdjbmc5SWpFeE5DSWdabWxzYkQwaWRYSnNLQ05pWnlraUx6NEtJQ0E4WTJseVkyeGxJR040UFNJeU5UWWlJR041UFNJeU1UQWlJSEk5SWpFek1DSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4amFYSmpiR1VnWTNnOUlqSTFOaUlnWTNrOUlqSXhNQ0lnY2owaU1UQTFJaUJtYVd4c1BTSWpNR1F6WkRabElpQm1hV3hzTFc5d1lXTnBkSGs5SWk0eE9DSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTWpRNElpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l4TVRBaUlHWnZiblF0ZDJWcFoyaDBQU0k1TURBaUlIUmxlSFF0WVc1amFHOXlQU0p0YVdSa2JHVWlJR1pwYkd3OUlpTXdaRE5rTm1VaVBrMDhMM1JsZUhRK0NpQWdQSEpsWTNRZ2VEMGlNVEl3SWlCNVBTSXpPREFpSUhkcFpIUm9QU0l5TnpJaUlHaGxhV2RvZEQwaU5qSWlJSEo0UFNJek1TSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTkRJMklpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l6T0NJZ1ptOXVkQzEzWldsbmFIUTlJamt3TUNJZ2RHVjRkQzFoYm1Ob2IzSTlJbTFwWkdSc1pTSWdabWxzYkQwaUl6QmtNMlEyWlNJK05lS0FremNnUld4bGRqd3ZkR1Y0ZEQ0S1BDOXpkbWMrIiwgInNpemVzIjogIjUxMng1MTIiLCAidHlwZSI6ICJpbWFnZS9zdmcreG1sIiwgInB1cnBvc2UiOiAiYW55IG1hc2thYmxlIn1dfQ==">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMWE1ZmE1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzBkM2Q2ZSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY29pbiIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGREQ4N0EiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjRUY5RjI3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNCIgZmlsbD0idXJsKCNiZykiLz4KICA8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyMTAiIHI9IjEzMCIgZmlsbD0idXJsKCNjb2luKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjIxMCIgcj0iMTA1IiBmaWxsPSIjMGQzZDZlIiBmaWxsLW9wYWNpdHk9Ii4xOCIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iMjQ4IiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMTAiIGZvbnQtd2VpZ2h0PSI5MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMwZDNkNmUiPk08L3RleHQ+CiAgPHJlY3QgeD0iMTIwIiB5PSIzODAiIHdpZHRoPSIyNzIiIGhlaWdodD0iNjIiIHJ4PSIzMSIgZmlsbD0idXJsKCNjb2luKSIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iNDI2IiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9IjkwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBkM2Q2ZSI+NeKAkzcgRWxldjwvdGV4dD4KPC9zdmc+" type="image/svg+xml">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMWE1ZmE1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzBkM2Q2ZSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY29pbiIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGREQ4N0EiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjRUY5RjI3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNCIgZmlsbD0idXJsKCNiZykiLz4KICA8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyMTAiIHI9IjEzMCIgZmlsbD0idXJsKCNjb2luKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjIxMCIgcj0iMTA1IiBmaWxsPSIjMGQzZDZlIiBmaWxsLW9wYWNpdHk9Ii4xOCIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iMjQ4IiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMTAiIGZvbnQtd2VpZ2h0PSI5MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMwZDNkNmUiPk08L3RleHQ+CiAgPHJlY3QgeD0iMTIwIiB5PSIzODAiIHdpZHRoPSIyNzIiIGhlaWdodD0iNjIiIHJ4PSIzMSIgZmlsbD0idXJsKCNjb2luKSIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iNDI2IiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9IjkwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBkM2Q2ZSI+NeKAkzcgRWxldjwvdGV4dD4KPC9zdmc+">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Myntland 5-7">
+<meta name="theme-color" content="#0d3d6e">
+<link rel="manifest" href="data:application/json;base64,eyJuYW1lIjogIk15bnRsYW5kIEVsZXZhcHAgNVx1MjAxMzciLCAic2hvcnRfbmFtZSI6ICJNeW50bGFuZCA1LTciLCAic3RhcnRfdXJsIjogIi4iLCAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwgImJhY2tncm91bmRfY29sb3IiOiAiIzBkM2Q2ZSIsICJ0aGVtZV9jb2xvciI6ICIjMGQzZDZlIiwgImljb25zIjogW3sic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIWnBaWGRDYjNnOUlqQWdNQ0ExTVRJZ05URXlJajRLSUNBOFpHVm1jejRLSUNBZ0lEeHNhVzVsWVhKSGNtRmthV1Z1ZENCcFpEMGlZbWNpSUhneFBTSXdKU0lnZVRFOUlqQWxJaUI0TWowaU1UQXdKU0lnZVRJOUlqRXdNQ1VpUGdvZ0lDQWdJQ0E4YzNSdmNDQnZabVp6WlhROUlqQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJak1XRTFabUUxSWk4K0NpQWdJQ0FnSUR4emRHOXdJRzltWm5ObGREMGlNVEF3SlNJZ2MzUnZjQzFqYjJ4dmNqMGlJekJrTTJRMlpTSXZQZ29nSUNBZ1BDOXNhVzVsWVhKSGNtRmthV1Z1ZEQ0S0lDQWdJRHhzYVc1bFlYSkhjbUZrYVdWdWRDQnBaRDBpWTI5cGJpSWdlREU5SWpBbElpQjVNVDBpTUNVaUlIZ3lQU0l4TURBbElpQjVNajBpTVRBd0pTSStDaUFnSUNBZ0lEeHpkRzl3SUc5bVpuTmxkRDBpTUNVaUlITjBiM0F0WTI5c2IzSTlJaU5HUkVRNE4wRWlMejRLSUNBZ0lDQWdQSE4wYjNBZ2IyWm1jMlYwUFNJeE1EQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJalJVWTVSakkzSWk4K0NpQWdJQ0E4TDJ4cGJtVmhja2R5WVdScFpXNTBQZ29nSUR3dlpHVm1jejRLSUNBOGNtVmpkQ0IzYVdSMGFEMGlOVEV5SWlCb1pXbG5hSFE5SWpVeE1pSWdjbmc5SWpFeE5DSWdabWxzYkQwaWRYSnNLQ05pWnlraUx6NEtJQ0E4WTJseVkyeGxJR040UFNJeU5UWWlJR041UFNJeU1UQWlJSEk5SWpFek1DSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4amFYSmpiR1VnWTNnOUlqSTFOaUlnWTNrOUlqSXhNQ0lnY2owaU1UQTFJaUJtYVd4c1BTSWpNR1F6WkRabElpQm1hV3hzTFc5d1lXTnBkSGs5SWk0eE9DSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTWpRNElpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l4TVRBaUlHWnZiblF0ZDJWcFoyaDBQU0k1TURBaUlIUmxlSFF0WVc1amFHOXlQU0p0YVdSa2JHVWlJR1pwYkd3OUlpTXdaRE5rTm1VaVBrMDhMM1JsZUhRK0NpQWdQSEpsWTNRZ2VEMGlNVEl3SWlCNVBTSXpPREFpSUhkcFpIUm9QU0l5TnpJaUlHaGxhV2RvZEQwaU5qSWlJSEo0UFNJek1TSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTkRJMklpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l6T0NJZ1ptOXVkQzEzWldsbmFIUTlJamt3TUNJZ2RHVjRkQzFoYm1Ob2IzSTlJbTFwWkdSc1pTSWdabWxzYkQwaUl6QmtNMlEyWlNJK05lS0FremNnUld4bGRqd3ZkR1Y0ZEQ0S1BDOXpkbWMrIiwgInNpemVzIjogIjE5MngxOTIiLCAidHlwZSI6ICJpbWFnZS9zdmcreG1sIn0sIHsic3JjIjogImRhdGE6aW1hZ2Uvc3ZnK3htbDtiYXNlNjQsUEhOMlp5QjRiV3h1Y3owaWFIUjBjRG92TDNkM2R5NTNNeTV2Y21jdk1qQXdNQzl6ZG1jaUlIWnBaWGRDYjNnOUlqQWdNQ0ExTVRJZ05URXlJajRLSUNBOFpHVm1jejRLSUNBZ0lEeHNhVzVsWVhKSGNtRmthV1Z1ZENCcFpEMGlZbWNpSUhneFBTSXdKU0lnZVRFOUlqQWxJaUI0TWowaU1UQXdKU0lnZVRJOUlqRXdNQ1VpUGdvZ0lDQWdJQ0E4YzNSdmNDQnZabVp6WlhROUlqQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJak1XRTFabUUxSWk4K0NpQWdJQ0FnSUR4emRHOXdJRzltWm5ObGREMGlNVEF3SlNJZ2MzUnZjQzFqYjJ4dmNqMGlJekJrTTJRMlpTSXZQZ29nSUNBZ1BDOXNhVzVsWVhKSGNtRmthV1Z1ZEQ0S0lDQWdJRHhzYVc1bFlYSkhjbUZrYVdWdWRDQnBaRDBpWTI5cGJpSWdlREU5SWpBbElpQjVNVDBpTUNVaUlIZ3lQU0l4TURBbElpQjVNajBpTVRBd0pTSStDaUFnSUNBZ0lEeHpkRzl3SUc5bVpuTmxkRDBpTUNVaUlITjBiM0F0WTI5c2IzSTlJaU5HUkVRNE4wRWlMejRLSUNBZ0lDQWdQSE4wYjNBZ2IyWm1jMlYwUFNJeE1EQWxJaUJ6ZEc5d0xXTnZiRzl5UFNJalJVWTVSakkzSWk4K0NpQWdJQ0E4TDJ4cGJtVmhja2R5WVdScFpXNTBQZ29nSUR3dlpHVm1jejRLSUNBOGNtVmpkQ0IzYVdSMGFEMGlOVEV5SWlCb1pXbG5hSFE5SWpVeE1pSWdjbmc5SWpFeE5DSWdabWxzYkQwaWRYSnNLQ05pWnlraUx6NEtJQ0E4WTJseVkyeGxJR040UFNJeU5UWWlJR041UFNJeU1UQWlJSEk5SWpFek1DSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4amFYSmpiR1VnWTNnOUlqSTFOaUlnWTNrOUlqSXhNQ0lnY2owaU1UQTFJaUJtYVd4c1BTSWpNR1F6WkRabElpQm1hV3hzTFc5d1lXTnBkSGs5SWk0eE9DSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTWpRNElpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l4TVRBaUlHWnZiblF0ZDJWcFoyaDBQU0k1TURBaUlIUmxlSFF0WVc1amFHOXlQU0p0YVdSa2JHVWlJR1pwYkd3OUlpTXdaRE5rTm1VaVBrMDhMM1JsZUhRK0NpQWdQSEpsWTNRZ2VEMGlNVEl3SWlCNVBTSXpPREFpSUhkcFpIUm9QU0l5TnpJaUlHaGxhV2RvZEQwaU5qSWlJSEo0UFNJek1TSWdabWxzYkQwaWRYSnNLQ05qYjJsdUtTSXZQZ29nSUR4MFpYaDBJSGc5SWpJMU5pSWdlVDBpTkRJMklpQm1iMjUwTFdaaGJXbHNlVDBpUVhKcFlXd2dRbXhoWTJzc2MyRnVjeTF6WlhKcFppSWdabTl1ZEMxemFYcGxQU0l6T0NJZ1ptOXVkQzEzWldsbmFIUTlJamt3TUNJZ2RHVjRkQzFoYm1Ob2IzSTlJbTFwWkdSc1pTSWdabWxzYkQwaUl6QmtNMlEyWlNJK05lS0FremNnUld4bGRqd3ZkR1Y0ZEQ0S1BDOXpkbWMrIiwgInNpemVzIjogIjUxMng1MTIiLCAidHlwZSI6ICJpbWFnZS9zdmcreG1sIiwgInB1cnBvc2UiOiAiYW55IG1hc2thYmxlIn1dfQ==">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Myntland 5-7">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwJSIgeTE9IjAlIiB4Mj0iMTAwJSIgeTI9IjEwMCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMWE1ZmE1Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzBkM2Q2ZSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY29pbiIgeDE9IjAlIiB5MT0iMCUiIHgyPSIxMDAlIiB5Mj0iMTAwJSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNGREQ4N0EiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjRUY5RjI3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNCIgZmlsbD0idXJsKCNiZykiLz4KICA8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyMTAiIHI9IjEzMCIgZmlsbD0idXJsKCNjb2luKSIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjIxMCIgcj0iMTA1IiBmaWxsPSIjMGQzZDZlIiBmaWxsLW9wYWNpdHk9Ii4xOCIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iMjQ4IiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMTAiIGZvbnQtd2VpZ2h0PSI5MDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMwZDNkNmUiPk08L3RleHQ+CiAgPHJlY3QgeD0iMTIwIiB5PSIzODAiIHdpZHRoPSIyNzIiIGhlaWdodD0iNjIiIHJ4PSIzMSIgZmlsbD0idXJsKCNjb2luKSIvPgogIDx0ZXh0IHg9IjI1NiIgeT0iNDI2IiBmb250LWZhbWlseT0iQXJpYWwgQmxhY2ssc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzOCIgZm9udC13ZWlnaHQ9IjkwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzBkM2Q2ZSI+NeKAkzcgRWxldjwvdGV4dD4KPC9zdmc+">
+<meta name="theme-color" content="#0d3d6e">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Myntland – Min Nettbank (test av nytt design)</title>
+<meta name="robots" content="noindex,nofollow">
+<!-- Preconnect: starter DNS/TLS-handshake mot Firebase, CDN og fonter tidlig -->
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- defer: blokkerer ikke rendering, kjøres etter HTML er parset -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+  import { initializeAppCheck, ReCaptchaV3Provider, getToken } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js';
+  import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+  import { getDatabase, ref, onValue, update, push, set, get, runTransaction }
+    from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+  const firebaseConfig = {
+    apiKey:"AIzaSyBCpuTkZsIN_o2KASmuFXVf-aSzOifuLrU",
+    authDomain:"myntland.firebaseapp.com",
+    databaseURL:"https://myntland-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId:"myntland",
+    storageBucket:"myntland.firebasestorage.app",
+    messagingSenderId:"711264415533",
+    appId:"1:711264415533:web:644a77a1e8b234667b2da4"
+  };
+  const app=initializeApp(firebaseConfig);
+
+  const appCheck = initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider('6Ldqk-4sAAAAANwqW7dQbjnbV7LP1tXAP66mzt8b'),
+    isTokenAutoRefreshEnabled: true
+  });
+  await Promise.race([
+    getToken(appCheck).catch(err => console.warn('[App Check] token-fetch feilet:', err)),
+    new Promise(r => setTimeout(r, 3000))
+  ]);
+
+  const db=getDatabase(app);
+  const auth=getAuth(app);
+  // Elever logger inn ANONYMT — kreves av de nye sikkerhetsreglene for å lese klassens data.
+  try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
+
+  // ── Hvilken klasse? Fra ?class=<id> eller ?k=<slug> ───────────────────────
+  const _params = new URLSearchParams(location.search);
+  let CLASS_ID = _params.get('class') || null;
+  const _slug = _params.get('k');
+  if(!CLASS_ID && _slug){
+    try{
+      const ss = await get(ref(db,'slugs/'+_slug.toLowerCase()));
+      const v = ss.val();
+      CLASS_ID = (typeof v==='string') ? v : (v && v.classId) || null;
+    }catch(e){ console.warn('slug-oppslag feilet:', e); }
+  }
+  window._CLASS_ID = CLASS_ID;
+  if(!CLASS_ID){ console.error('Ingen klasse i lenka. Åpne elevappen via klasselenka fra læreren.'); }
+
+  // ── Klasse-scoping: legg classes/{id}/data/ foran kjente rot-stier ────────
+  const CLASS_ROOTS = new Set(['students57','transactions57','workPlanProgress','workPlans','jobs','shop57','classGoals','settings','fundHistory','budgetSettings','workspaceSettings','auctions57','auctionBids57']);
+  function classScope(p){
+    if(!window._CLASS_ID) return p;
+    const clean = String(p).replace(/^\/+/,'');
+    if(CLASS_ROOTS.has(clean.split('/')[0])) return 'classes/'+window._CLASS_ID+'/data/'+clean;
+    return p;
+  }
+
+  window._db = db;
+  window._ref = (dbi,p)=> ref(dbi, classScope(p));
+  window._onValue = onValue;
+  window._update = (r,obj)=>{
+    if(obj && typeof obj==='object' && !Array.isArray(obj)){
+      const sc={}; let ch=false;
+      for(const k in obj){ const nk=classScope(k); sc[nk]=obj[k]; if(nk!==k) ch=true; }
+      return update(r, ch?sc:obj);
+    }
+    return update(r,obj);
+  };
+  window._push = push; window._set = set; window._get = get;
+  window._runTransaction = runTransaction; // brukes av auksjon57-elev.js
+
+  // Scoped ref for lytterne under
+  const SR = (p)=> ref(db, classScope(p));
+
+  onValue(SR('students57'),snap=>{
+    window._allStudents=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})).filter(s=>s.class&&String(s.class).trim()!==""):[];
+    if(window._currentStudent){
+      const up=window._allStudents.find(s=>s.fbKey===window._currentStudent.fbKey);
+      if(up){
+        Object.assign(window._currentStudent, up);
+        refreshAllDisplays();
+        checkQuizStatus();
+        if(document.getElementById('tab-budsjett')?.classList.contains('active')) renderBudgetTab();
+      }
+    }
+  });
+  onValue(SR('dayboard'),snap=>{ window._dayboard=snap.val()||{}; if(typeof dagUpdateSplashBtn==='function') dagUpdateSplashBtn(); var sd=document.getElementById('screen-dag'); if(sd&&sd.classList.contains('active')&&typeof dagRefresh==='function') dagRefresh(); });
+  onValue(SR('classGoals'),snap=>{
+    window._classGoals=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})):[];
+    renderClassGoalsHome();
+  });
+  onValue(SR('jobs'),snap=>{
+    window._jobs=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})).filter(j=>j.active):[];
+    if(document.getElementById('tab-oppdrag')?.classList.contains('active')) renderJobs();
+  });
+  onValue(SR('shop57'),snap=>{
+    window._shop57=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})):[];
+    if(document.getElementById('tab-butikk')?.classList.contains('active')) renderShop57();
+  });
+  onValue(SR('settings'),snap=>{
+    window._settings=snap.val()||{taxRate:20,savingsInterest:2,fundLowMax:5,fundHighMax:10,maxWithdrawals:2,loanInterest:10,loanFactor:2,fundTax:10};
+  });
+  onValue(SR('fundHistory'),snap=>{
+    window._fundHistory=snap.val()||{};
+    if(document.getElementById('tab-spare')?.classList.contains('active')
+       && document.getElementById('spare-seg-fond')?.classList.contains('active'))
+      renderFond();
+  });
+  onValue(SR('budgetSettings'),snap=>{
+    window._budgetSettings=snap.val()||{rentDesk:300,powerMin:50,powerMax:150,rentIpad:50,wedEventsEnabled:true};
+    if(document.getElementById('tab-budsjett')?.classList.contains('active')) renderBudgetTab();
+  });
+  onValue(SR('workPlans'),snap=>{
+    window._workPlans=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})):[];
+    if(typeof updateArbeidsplanSplashBtn==='function') updateArbeidsplanSplashBtn();
+    if(typeof apRefresh==='function'
+       && document.getElementById('screen-arbeidsplan')?.classList.contains('active')) apRefresh();
+  });
+  onValue(SR('workPlanProgress'),snap=>{
+    window._wpProgress=snap.val()||{};
+    if(typeof apRefresh==='function'
+       && document.getElementById('screen-arbeidsplan')?.classList.contains('active')) apRefresh();
+  });
+</script>
+<!-- Delt Myntland-styling (fase 1: palett + fonter). Inline-stilene under overstyrer fortsatt det meste – trygg fallback. -->
+<link rel="stylesheet" href="myntland.css">
+
+<link rel="stylesheet" href="elevapp57.css">
+<!-- TESTVERSJON: nytt design ligger i et eget stilark oppå det vanlige -->
+<link rel="stylesheet" href="elevapp57-test.css">
+</head>
+<body class="nb">
+<!-- LOADINGSCREEN: vises umiddelbart, skjules nar appen er klar -->
+<style id="ml-loader-style">
+#myntland-loader{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#160d3a;font-family:'Nunito','Segoe UI',system-ui,sans-serif;transition:opacity .5s ease}
+#myntland-loader.ml-hide{opacity:0;pointer-events:none}
+#myntland-loader .ml-coin{width:78px;height:78px;border-radius:50%;background:linear-gradient(135deg,#FDD87A,#EF9F27);box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 -5px 9px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:#0d3d6e;font-family:'Arial Black','Nunito',sans-serif;font-weight:900;font-size:2.3rem;animation:ml-flip 1.25s cubic-bezier(.6,.05,.4,.95) infinite}
+#myntland-loader .ml-text{color:#fff;font-weight:800;font-size:1.1rem;letter-spacing:.3px;opacity:.92}
+@keyframes ml-flip{0%{transform:rotateY(0deg)}100%{transform:rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){#myntland-loader .ml-coin{animation:ml-pulse 1.4s ease-in-out infinite}@keyframes ml-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}}
+</style>
+<div id="myntland-loader" role="status" aria-live="polite" aria-label="Laster Myntland">
+  <div class="ml-coin">M</div>
+  <div class="ml-text">Laster Myntland …</div>
+</div>
+
+
+<!-- SPLASH -->
+<div class="screen active" id="screen-splash">
+  <img class="splash-coin" src="mynt.webp" alt="Myntland-mynt">
+  <div class="splash-logo">Myntland</div>
+  <button class="big-splash-btn" onclick="selectRole()">🏦 Min nettbank</button>
+  <button class="big-splash-btn" onclick="showShopScreen()" style="background:rgba(255,255,255,.13);color:white;border:2px solid rgba(255,255,255,.3);box-shadow:none;font-size:1.4rem">🛒 Butikken</button>
+  <button class="big-splash-btn" onclick="openMyntspillMeny()" style="background:rgba(255,255,255,.13);color:white;border:2px solid rgba(255,255,255,.3);box-shadow:none;font-size:1.4rem">🪙 Myntspill</button>
+  <div id="myntspill-meny" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(20,12,45,.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)closeMyntspillMeny()">
+    <div style="background:#fff;border-radius:24px;max-width:420px;width:100%;padding:1.6rem 1.4rem;text-align:center;box-shadow:0 14px 40px rgba(30,15,82,.35);font-family:'Nunito',sans-serif;">
+      <div style="font-family:'Fredoka One',cursive;font-size:1.6rem;color:#1e0f52;">Velg spill 🎮</div>
+      <p style="color:#5a7a5a;font-weight:700;margin:.2rem 0 1.2rem;">Hvilket myntspill vil du spille?</p>
+      <button onclick="goToMyntjakten()" style="display:block;width:100%;border:none;cursor:pointer;background:#1D9E75;color:#fff;border-radius:18px;padding:1rem;font-size:1.25rem;font-weight:900;font-family:inherit;margin-bottom:.8rem;">🧮 Myntjakten<br><span style="font-size:.85rem;font-weight:700;opacity:.9;">Regn fort i hodet og samle mynter</span></button>
+      <button onclick="goToMyntstigen()" style="display:block;width:100%;border:none;cursor:pointer;background:#1a5fa5;color:#fff;border-radius:18px;padding:1rem;font-size:1.25rem;font-weight:900;font-family:inherit;margin-bottom:1rem;">🎲 Myntstigen<br><span style="font-size:.85rem;font-weight:700;opacity:.9;">Stigespill med terning, 2–4 spillere</span></button>
+      <button onclick="closeMyntspillMeny()" style="border:2px solid #c8dfc8;background:#fff;color:#1a5fa5;border-radius:999px;padding:.6rem 1.4rem;font-weight:800;font-family:inherit;cursor:pointer;">Lukk</button>
+    </div>
+  </div>
+  <button class="big-splash-btn" id="splash-arbeidsplan-btn" onclick="goToArbeidsplan()" style="background:rgba(255,255,255,.13);color:white;border:2px solid rgba(255,255,255,.3);box-shadow:none;font-size:1.4rem">📋 Arbeidsplan</button>
+  <button class="big-splash-btn" id="splash-dag-btn" onclick="goToDag()" style="background:rgba(255,255,255,.13);color:white;border:2px solid rgba(255,255,255,.3);box-shadow:none;font-size:1.4rem">📅 Dagen i dag</button>
+</div>
+
+<!-- BUTIKK – PIN LOGIN -->
+<div class="screen" id="screen-shop">
+  <div class="nb-shophead">
+    <button onclick="showScreen('screen-splash')" style="background:rgba(255,255,255,.13);border:none;color:white;border-radius:10px;padding:7px 12px;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;font-size:.82rem">← Tilbake</button>
+    <div class="nb-shoptitle">Butikken</div>
+    <div id="shop-student-badge" style="font-size:.8rem;color:rgba(255,255,255,.8);font-weight:700;display:none"></div>
+  </div>
+
+  <!-- Shop card login -->
+  <div id="shop-login-section" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem">
+    <div class="scan-hero" aria-hidden="true"><img src="bilder/monster-bankkort-web.webp" alt="" class="scan-hero-img" width="560" height="560" decoding="async"></div>
+    <div style="font-family:'Fredoka One',cursive;font-size:1.5rem;color:var(--teal-dark);margin-bottom:.3rem">Logg inn i butikken</div>
+    <div id="shop-login-subtitle" style="color:var(--muted);font-size:.85rem;margin-bottom:1.1rem;font-weight:700">Scan bankkortet ditt for å handle</div>
+    <div id="shop-login-preselect" style="display:none;width:100%;background:var(--teal-light);border:2px solid var(--teal);border-radius:14px;padding:10px 14px;margin-bottom:12px;text-align:center;">
+      <div style="font-size:.72rem;color:var(--teal-dark);font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2px">Logger inn som</div>
+      <div id="shop-login-preselect-name" style="font-family:'Fredoka One',cursive;font-size:1.25rem;color:var(--teal-dark);line-height:1.1"></div>
+      <button onclick="clearShopPreselected()" style="margin-top:4px;background:transparent;border:none;color:var(--muted);font-size:.75rem;font-weight:700;cursor:pointer;text-decoration:underline">Ikke meg? Bytt kort</button>
+    </div>
+    <button onclick="startScan('loginShop')" id="shop-login-scan-btn" style="width:100%;background:var(--amber);border:none;color:white;padding:14px;border-radius:14px;font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;cursor:pointer;margin-bottom:12px;box-shadow:0 4px 0 rgba(0,0,0,.08)">📷 Scan kortet mitt</button>
+    <div class="login-card" id="shop-login-card" style="width:100%;display:none">
+      <div class="pin-dots">
+        <div class="pin-dot" id="shop-dot-0"></div><div class="pin-dot" id="shop-dot-1"></div>
+        <div class="pin-dot" id="shop-dot-2"></div><div class="pin-dot" id="shop-dot-3"></div>
+      </div>
+      <div id="shop-login-error" style="color:var(--coral);font-size:.85rem;font-weight:700;min-height:20px;text-align:center;margin-bottom:7px"></div>
+      <div class="numpad">
+        <button class="num-btn" onclick="shopNp('1')">1</button><button class="num-btn" onclick="shopNp('2')">2</button><button class="num-btn" onclick="shopNp('3')">3</button>
+        <button class="num-btn" onclick="shopNp('4')">4</button><button class="num-btn" onclick="shopNp('5')">5</button><button class="num-btn" onclick="shopNp('6')">6</button>
+        <button class="num-btn" onclick="shopNp('7')">7</button><button class="num-btn" onclick="shopNp('8')">8</button><button class="num-btn" onclick="shopNp('9')">9</button>
+        <div class="num-btn empty"></div><button class="num-btn" onclick="shopNp('0')">0</button><button class="num-btn delete" onclick="shopNp('DEL')">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop content (shown after login) -->
+  <div id="shop-content-section" style="flex:1;overflow-y:auto;padding:1.25rem;display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem">
+      <div id="shop-balance-display" style="background:var(--teal-light);border-radius:10px;padding:.5rem .85rem;font-size:.85rem;color:var(--teal-dark);font-weight:700"></div>
+      <button onclick="shopLogout()" style="background:var(--coral-light);border:none;color:var(--coral);border-radius:8px;padding:6px 12px;font-family:'Nunito',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer">Logg ut</button>
+    </div>
+
+    <!-- Cart summary -->
+    <div id="shop-cart-bar" style="display:none;background:var(--teal-dark);border-radius:12px;padding:.75rem 1rem;margin-bottom:.85rem;display:flex;align-items:center;justify-content:space-between">
+      <div style="color:white;font-size:.9rem;font-weight:700">🛒 Handlekurv: <span id="cart-total-display">0 🪙</span></div>
+      <button onclick="openShopCart()" style="background:var(--amber);border:none;color:var(--teal-dark);border-radius:8px;padding:6px 14px;font-family:'Fredoka One',cursive;font-size:.95rem;cursor:pointer">Se kurv</button>
+    </div>
+
+    <input type="text" placeholder="Søk etter vare…" oninput="filterShopLogged(this.value)" style="width:100%;font-family:'Nunito',sans-serif;font-size:.95rem;padding:10px 14px;border-radius:10px;border:1.5px solid var(--border);outline:none;margin-bottom:.85rem">
+    <div id="shop-logged-list"></div>
+  </div>
+</div>
+
+<!-- HANDLEKURV OVERLAY -->
+<div class="pin-overlay" id="shop-cart-overlay" style="z-index:600">
+  <div class="nb-dialog" style="max-width:380px;max-height:60vh">
+    <h2 class="nb-h">Handlekurv</h2>
+    <div id="cart-items-list"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;padding-top:1rem;border-top:2px solid var(--border)">
+      <div style="font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--teal-dark)">Total: <span id="cart-total-big">0</span> 🪙</div>
+    </div>
+  </div>
+  <!-- PIN confirm for cart checkout -->
+  <div style="margin-top:1rem;width:100%;max-width:380px">
+    <div style="font-size:.85rem;color:rgba(255,255,255,.8);text-align:center;margin-bottom:.5rem;font-weight:700">Tast PIN for å betale</div>
+    <div class="pin-ov-dots"><div class="pin-ov-dot" id="cart-pdot-0"></div><div class="pin-ov-dot" id="cart-pdot-1"></div><div class="pin-ov-dot" id="cart-pdot-2"></div><div class="pin-ov-dot" id="cart-pdot-3"></div></div>
+    <div class="pin-ov-err" id="cart-pin-error"></div>
+    <div class="pin-ov-numpad">
+      <button class="pin-ov-btn" onclick="cartPinPress('1')">1</button><button class="pin-ov-btn" onclick="cartPinPress('2')">2</button><button class="pin-ov-btn" onclick="cartPinPress('3')">3</button>
+      <button class="pin-ov-btn" onclick="cartPinPress('4')">4</button><button class="pin-ov-btn" onclick="cartPinPress('5')">5</button><button class="pin-ov-btn" onclick="cartPinPress('6')">6</button>
+      <button class="pin-ov-btn" onclick="cartPinPress('7')">7</button><button class="pin-ov-btn" onclick="cartPinPress('8')">8</button><button class="pin-ov-btn" onclick="cartPinPress('9')">9</button>
+      <button class="pin-ov-btn empty"></button><button class="pin-ov-btn" onclick="cartPinPress('0')">0</button><button class="pin-ov-btn del" onclick="cartPinPress('DEL')">⌫</button>
+    </div>
+    <button onclick="closeShopCart()" class="pin-ov-cancel" style="margin-top:.75rem">Avbryt</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div class="screen" id="screen-login">
+  <div class="scan-hero" aria-hidden="true"><img src="bilder/monster-bankkort-web.webp" alt="" class="scan-hero-img" width="560" height="560" decoding="async"></div>
+  <div style="text-align:center;font-family:'Fredoka One',cursive;font-size:1.7rem;color:var(--teal-dark);margin-bottom:3px">Logg inn</div>
+  <div id="login-subtitle" style="text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:1.1rem;font-weight:700">Scan bankkortet ditt for å logge inn</div>
+  <div style="width:100%;padding:0 1.25rem;flex:1">
+    <div id="login-preselect" style="display:none;background:var(--teal-light);border:2px solid var(--teal);border-radius:14px;padding:10px 14px;margin-bottom:12px;text-align:center;">
+      <div style="font-size:.72rem;color:var(--teal-dark);font-weight:800;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2px">Logger inn som</div>
+      <div id="login-preselect-name" style="font-family:'Fredoka One',cursive;font-size:1.25rem;color:var(--teal-dark);line-height:1.1"></div>
+      <button onclick="clearPreselected()" style="margin-top:4px;background:transparent;border:none;color:var(--muted);font-size:.75rem;font-weight:700;cursor:pointer;text-decoration:underline">Ikke meg? Bytt kort</button>
+    </div>
+    <button onclick="startScan('loginCard')" id="login-scan-btn" style="width:100%;background:var(--amber);border:none;color:white;padding:14px;border-radius:14px;font-family:'Nunito',sans-serif;font-weight:800;font-size:1rem;cursor:pointer;margin-bottom:12px;box-shadow:0 4px 0 rgba(0,0,0,.08)">📷 Scan kortet mitt</button>
+    <div class="login-card" id="login-card" style="display:none">
+      <div class="pin-dots">
+        <div class="pin-dot" id="dot-0"></div><div class="pin-dot" id="dot-1"></div>
+        <div class="pin-dot" id="dot-2"></div><div class="pin-dot" id="dot-3"></div>
+      </div>
+      <div id="login-error" style="color:var(--coral);font-size:.85rem;font-weight:700;min-height:20px;text-align:center;margin-bottom:7px"></div>
+      <div class="numpad">
+        <button class="num-btn" onclick="np('1')">1</button><button class="num-btn" onclick="np('2')">2</button><button class="num-btn" onclick="np('3')">3</button>
+        <button class="num-btn" onclick="np('4')">4</button><button class="num-btn" onclick="np('5')">5</button><button class="num-btn" onclick="np('6')">6</button>
+        <button class="num-btn" onclick="np('7')">7</button><button class="num-btn" onclick="np('8')">8</button><button class="num-btn" onclick="np('9')">9</button>
+        <div class="num-btn empty"></div><button class="num-btn" onclick="np('0')">0</button><button class="num-btn delete" onclick="np('DEL')">⌫</button>
+      </div>
+    </div>
+    <button onclick="goToSplash()" style="width:100%;margin-top:.85rem;background:transparent;border:2px solid var(--border);color:var(--muted);padding:11px;border-radius:11px;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer">← Tilbake</button>
+  </div>
+</div>
+
+<!-- MAIN APP – TESTVERSJON MED NYTT DESIGN.
+     Alle id-er, klassenavn og onclick som elevapp57.js bruker er beholdt. -->
+<div class="screen" id="screen-app">
+
+  <nav class="bottom-nav" aria-label="Hovedmeny">
+    <svg class="nb-rail-bg" id="nb-rail-bg" width="76" height="780" aria-hidden="true"><defs><linearGradient id="nb-navg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".14"></stop><stop offset="1" stop-color="#ffffff" stop-opacity=".06"></stop></linearGradient></defs><path id="nb-rail-path" d="" fill="url(#nb-navg)" stroke="#ffffff" stroke-opacity=".3" stroke-width="1"></path></svg>
+    <img class="nb-logo" src="mynt.webp" alt="Myntland">
+    <div class="nb-items">
+      <button class="nav-item active" data-nb="oversikt" onclick="switchTab('bank',this)"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></div><div class="nav-label">Oversikt</div></button>
+      <button class="nav-item" id="nav-spare" data-nb="sparing" onclick="switchTab('spare',this);renderSpareTab();renderFond();switchSpareSeg('konto',document.getElementById('ss-pill-konto'))"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div><div class="nav-label">Sparing</div></button>
+      <button class="nav-item" id="nav-fond" data-nb="fond" onclick="switchTab('spare',this);renderSpareTab();renderFond();switchSpareSeg('fond',document.getElementById('ss-pill-fond'))"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><div class="nav-label">Fond</div></button>
+      <button class="nav-item" data-nb="laan" onclick="switchTab('laan',this);renderLoan();checkLoanExpiry()"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></div><div class="nav-label">Lån</div></button>
+      <button class="nav-item" data-nb="jobber" onclick="switchTab('oppdrag',this);renderJobs()"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2"/><path d="M3 13h18"/></svg></div><div class="nav-label">Jobber</div></button>
+      <button class="nav-item" data-nb="budsjett" onclick="switchTab('budsjett',this);renderBudgetTab()"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg></div><div class="nav-label">Budsjett</div></button>
+      <button class="nav-item" data-nb="merker" onclick="switchTab('merker',this);renderMerker()"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M8 3l2 5M16 3l-2 5"/></svg></div><div class="nav-label">Merker</div></button>
+      <button class="nav-item" data-nb="kort" onclick="switchTab('kort',this);document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));this.classList.add('active')"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></div><div class="nav-label">Kort</div></button>
+    </div>
+    <button class="nb-logout" onclick="nbOpenLogout()"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V5H5v14h9v-3"/><path d="M10 12h10M17 9l3 3-3 3"/></svg>Logg ut</button>
+    <div class="nb-bubble" id="nb-bubble" aria-hidden="true"><span id="nb-bubble-icon"></span></div>
+  </nav>
+
+  <div class="nb-main">
+    <header class="top-bar nb-header">
+      <div class="nb-avatar" id="nb-avatar" aria-hidden="true">M</div>
+      <div class="nb-headtxt">
+        <h1 class="top-bar-title"><span id="nb-heading">Nettbank</span><span class="nb-testchip">Test</span></h1>
+        <p class="nb-lbl nb-sub" id="nb-subline"></p>
+        <span class="top-bar-sub nb-hidden" id="greeting-sub"></span>
+        <span class="nb-hidden" id="top-total">–</span>
+      </div>
+      <button class="nb-btn nb-btn-ghost" onclick="nbOpenShop()" aria-label="Butikk"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span class="t">Butikk</span></button>
+      <button class="nb-btn nb-btn-primary" onclick="startScan('any')" aria-label="Scan betaling"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><span class="t">Scan betaling</span></button>
+      <button class="nb-btn nb-btn-ghost nb-logout-top" onclick="nbOpenLogout()" aria-label="Logg ut"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V5H5v14h9v-3"/><path d="M10 12h10M17 9l3 3-3 3"/></svg></button>
+    </header>
+
+    <!-- OVERSIKT -->
+    <div class="tab-content active content" id="tab-bank">
+      <div class="account-grid">
+        <div class="account-card bruk">
+          <div class="acc-label">Brukskonto</div>
+          <div class="nb-valrow"><img class="nb-coin" src="mynt.webp" alt=""><div class="acc-val" id="bal-bruk">0</div></div>
+          <div class="acc-sub">Koblet til bankkortet · 0 % rente</div>
+        </div>
+        <div class="account-card spare clickable" role="button" tabindex="0"
+             aria-label="Åpne sparekontoen"
+             onclick="openSpareFrom('konto')" onkeydown="cardKey(event,'konto')">
+          <div class="acc-label">Sparekonto</div>
+          <div class="acc-val" id="bal-spare">0</div>
+          <div class="acc-sub" id="spare-sub">Rente hver mandag</div>
+        </div>
+        <div class="account-card fond clickable" role="button" tabindex="0"
+             aria-label="Åpne fondskontoen"
+             onclick="openSpareFrom('fond')" onkeydown="cardKey(event,'fond')">
+          <div class="acc-label">Fondskonto</div>
+          <div class="acc-val" id="bal-fond">0</div>
+          <div class="acc-sub" id="fond-sub">Lav + høy risiko</div>
+          <svg class="nb-spark" viewBox="0 0 260 70" aria-hidden="true"><polyline id="nb-spark-line" points="" fill="none" stroke="#8ff0c6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
+        </div>
+      </div>
+
+      <div class="nb-cols a">
+        <section class="nb-glass">
+          <div class="nb-sechead"><h2 class="section-title">Siste transaksjoner</h2><button class="nb-lnk" onclick="nbOpenAllTx()">Se alle</button></div>
+          <div id="transaction-list"><div class="empty-state"><div class="empty-icon">📜</div><div style="font-weight:700">Ingen transaksjoner ennå</div></div></div>
+        </section>
+        <div class="nb-stack">
+          <!-- KLASSENS SPAREMÅL (visuell velger) -->
+          <div class="class-goals-card nb-glass" id="class-goals-card" style="display:none;">
+            <div class="class-goals-header">
+              <div class="class-goals-title">Klassens sparemål</div>
+              <div class="class-goals-sub">Skatt fra belønninger går til ditt valgte mål</div>
+            </div>
+            <div id="class-goals-body"></div>
+          </div>
+          <!-- Quiz -->
+          <div class="quiz-banner nb-glass" id="quiz-banner">
+            <div class="nb-quizhead">
+              <h2 class="section-title">Ukas økonomiquiz</h2>
+              <span class="nb-chip" id="quiz-badge">5 sp. · 20🪙 per svar</span>
+            </div>
+            <div id="quiz-card-body">
+              <div style="font-size:.8rem;opacity:.85;margin-bottom:.5rem">Test dine kunnskaper om økonomi!</div>
+              <button class="quiz-start-btn" onclick="startQuiz()">▶ Start quiz</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SPARE TAB (sparekonto + fond samlet – menyen har én knapp til hver) -->
+    <div class="tab-content content" id="tab-spare">
+      <div class="spare-segmented">
+        <button class="ss-pill active" id="ss-pill-konto" onclick="switchSpareSeg('konto',this)">Sparekonto</button>
+        <button class="ss-pill" id="ss-pill-fond" onclick="switchSpareSeg('fond',this);renderFond()">Fond</button>
+      </div>
+
+      <!-- Sparekonto-seksjon -->
+      <div id="spare-seg-konto" class="spare-seg-content active">
+        <div class="nb-cols b">
+          <div class="nb-stack">
+            <section class="nb-glass nb-savecard">
+              <p class="nb-lbl">Sparekonto</p>
+              <div class="nb-valrow"><img class="nb-coin" src="mynt.webp" alt=""><div class="acc-val" id="spare-main-val">0</div></div>
+              <div class="acc-sub" id="spare-rate-sub">5% ukentlig rente · maks 2 uttak/uke</div>
+              <div class="acc-action-grid">
+                <button class="acc-action-btn aab-blue" onclick="openTransfer('bruk-til-spare')">Sett inn fra brukskonto</button>
+                <button class="acc-action-btn aab-ghost" id="spare-withdraw-btn" onclick="openTransfer('spare-til-bruk')">Ta ut til brukskonto</button>
+              </div>
+              <div class="nb-uttak" id="nb-uttak"></div>
+              <div id="spare-withdrawal-warn" style="display:none" class="warn-box">Du har brukt alle uttakene dine denne uken!</div>
+            </section>
+            <section class="nb-glass">
+              <h2 class="section-title">Sparehistorikk</h2>
+              <div id="spare-tx-list"><div class="empty-state"><div class="empty-icon">💰</div><div style="font-weight:700">Ingen sparehistorikk</div></div></div>
+            </section>
+          </div>
+          <div class="nb-stack">
+            <section class="info-box nb-glass nb-tip" id="spare-info-box">
+              <h2 class="section-title">Visste du?</h2>
+              <p>Banken sjekker sparekontoen din <strong>hver dag</strong> og gir deg litt renter for hver dag pengene har ligget der. Hver mandag legger Myntland sammen alle dagene og betaler ut rentene.</p>
+              <div class="nb-tiles">
+                <div class="nb-tile good"><b>Sett inn mandag</b><span>Pengene rekker 7 dager – mest renter</span></div>
+                <div class="nb-tile"><b>Sett inn søndag</b><span>Pengene rekker bare 1 dag – veldig lite renter</span></div>
+              </div>
+              <p><strong>I ekte banker</strong> fungerer det på samme måte: renter regnes hver dag, men legges på kontoen din én gang i året.</p>
+              <p><strong>Maks 2 uttak per uke.</strong></p>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fond-seksjon -->
+      <div id="spare-seg-fond" class="spare-seg-content">
+        <div id="fond-cards"></div>
+        <div class="chart-wrap nb-glass">
+          <h2 class="section-title">Kursutvikling (siste 14 dager)</h2>
+          <canvas id="fond-chart" height="95"></canvas>
+        </div>
+        <section class="nb-glass nb-note">
+          <svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>
+          <p class="nb-p">Fondene oppdateres automatisk i løpet av natten. Gevinst beskattes med <span id="fond-tax-pct">10</span>% ved uttak. Du kan sette inn når som helst.</p>
+        </section>
+      </div>
+    </div>
+
+    <!-- LÅN TAB -->
+    <div class="tab-content content" id="tab-laan">
+      <div id="loan-section"></div>
+    </div>
+
+    <!-- JOBBER TAB -->
+    <div class="tab-content content" id="tab-oppdrag">
+      <input type="text" id="jobs-search-input" placeholder="Søk i jobber…" oninput="filterJobs(this.value)" aria-label="Søk i jobber">
+      <div class="nb-cols e">
+        <!-- Faste jobber -->
+        <section class="nb-glass" id="salary-jobs-section">
+          <h2 class="nb-jobhead">Faste jobber</h2>
+          <p class="nb-lbl">Søk på en jobb du vil ha. Læreren godkjenner. Du får ukelønn hver fredag (med skatt).</p>
+          <div id="salary-jobs-list-el"></div>
+        </section>
+        <!-- Engangsoppdrag -->
+        <section class="nb-glass" id="task-jobs-section">
+          <h2 class="nb-jobhead">Engangsoppdrag</h2>
+          <p class="nb-lbl">Gjør oppdraget og be læreren godkjenne – eller scan QR-koden du får!</p>
+          <div id="jobs-list-el"><div class="empty-state"><div class="empty-icon">💼</div><div style="font-weight:700">Ingen oppdrag nå</div></div></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- KORT TAB -->
+    <div class="tab-content content" id="tab-kort">
+      <div class="nb-cols b">
+        <div class="nb-cardwrap">
+          <div class="nb-bankcard">
+            <div class="nb-bc-row"><span class="nb-bc-brand">MYNTLAND</span><img src="mynt.webp" alt="" width="48" height="48"></div>
+            <div class="nb-bc-chip" aria-hidden="true"></div>
+            <div class="nb-bc-num" id="card-number">•••• ••••</div>
+            <div class="nb-bc-row end">
+              <div style="min-width:0"><div class="nb-bc-lbl">Kortholder</div><div class="nb-bc-val" id="card-holder">–</div></div>
+              <div style="text-align:right;flex-shrink:0"><div class="nb-bc-lbl">PIN-kode</div><div class="nb-bc-val" id="pin-display-57">••••</div></div>
+            </div>
+          </div>
+        </div>
+        <section class="nb-glass nb-cardinfo">
+          <h2 class="section-title">Bankkortet ditt</h2>
+          <p class="nb-p">Kortet er koblet til brukskontoen. Bruk det i klassebutikken og når du scanner belønninger.</p>
+          <button class="nb-btn nb-btn-ghost" id="pin-toggle-btn-57" onclick="togglePinDisplay57()">👁 Vis PIN</button>
+          <button class="big-btn bb-teal" onclick="startScan('any')"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>Scan betaling og belønning</button>
+        </section>
+      </div>
+    </div>
+
+    <!-- BUDSJETT TAB -->
+    <div class="tab-content content" id="tab-budsjett">
+      <!-- Sammendrag -->
+      <div id="bud-summary" class="nb-sum3">
+        <div class="nb-glass"><p class="nb-lbl">Inn denne uka</p><div class="nb-num" id="bud-est-in">0 🪙</div></div>
+        <div class="nb-glass"><p class="nb-lbl">Ut denne uka</p><div class="nb-num" id="bud-est-out">0 🪙</div></div>
+        <div class="nb-glass hl"><p class="nb-lbl">Igjen til deg</p><div class="nb-num" id="bud-est-net">0 🪙</div></div>
+      </div>
+
+      <div class="nb-cols e">
+        <!-- Inntekter -->
+        <section class="nb-glass">
+          <h2 class="section-title">Inntekter</h2>
+          <div id="bud-salary-list"></div>
+          <div class="nb-est">
+            <p class="nb-lbl">Estimert ekstra inntekt per uke</p>
+            <div class="nb-estrow">
+              <input type="number" id="bud-est-input" min="0" max="9999" placeholder="0" aria-label="Estimert ekstra inntekt per uke">
+              <button class="nb-btn nb-btn-ghost" id="bud-est-save-btn" onclick="saveEstimatedIncome()">Lagre</button>
+            </div>
+            <div id="bud-est-feedback"></div>
+            <p class="nb-lbl" style="font-size:12px">Fra ekstra oppdrag, belønninger eller hendelser.</p>
+          </div>
+        </section>
+        <!-- Faste utgifter -->
+        <section class="nb-glass">
+          <h2 class="section-title">Faste utgifter hver fredag</h2>
+          <div id="bud-expenses-list"></div>
+          <div id="bud-next-friday"></div>
+        </section>
+      </div>
+
+      <!-- Periode-velger -->
+      <section class="nb-glass">
+        <div class="nb-period">
+          <button id="bud-period-1" class="bud-period-btn bud-period-active" onclick="switchBudgetPeriod(1)">Siste uke</button>
+          <button id="bud-period-4" class="bud-period-btn" onclick="switchBudgetPeriod(4)">Siste 4 uker</button>
+        </div>
+        <div class="nb-pgrid">
+          <div><p class="nb-lbl">Inntekter</p><div class="nb-num" id="bud-period-in">0 🪙</div></div>
+          <div><p class="nb-lbl">Utgifter</p><div class="nb-num" id="bud-period-out">0 🪙</div></div>
+          <div><p class="nb-lbl">Netto</p><div class="nb-num" id="bud-period-net">0 🪙</div></div>
+        </div>
+        <h2 class="section-title">Bevegelser</h2>
+        <div id="bud-period-list"></div>
+      </section>
+    </div>
+
+    <!-- MERKER TAB -->
+    <div class="tab-content content" id="tab-merker">
+      <div class="info-box" id="merker-info-box">Samle merker ved å fullføre mål i Myntland! Hvert merke gir mynter som bonus.</div>
+      <div id="merker-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TESTVERSJON: vinduer som hører til det nye designet -->
+<div class="nb-modal" id="nb-shop-modal" onclick="if(event.target===this)nbClose('nb-shop-modal')">
+  <div class="nb-dialog w-shop" role="dialog" aria-modal="true" aria-label="Klassebutikken">
+    <button class="nb-x" onclick="nbClose('nb-shop-modal')" aria-label="Lukk"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 class="nb-h">Klassebutikken</h2>
+    <p class="nb-lbl">Du har <span id="nb-shop-bal">0</span> mynter på brukskontoen</p>
+    <input type="text" id="nb-shop-search" placeholder="Søk etter vare…" oninput="filterShop57Public(this.value)" aria-label="Søk etter vare" style="width:100%;padding:12px 16px;font-size:15px">
+    <div id="shop-public-list"></div>
+  </div>
+</div>
+<div class="nb-modal" id="nb-tx-modal" onclick="if(event.target===this)nbClose('nb-tx-modal')">
+  <div class="nb-dialog w-tx" role="dialog" aria-modal="true" aria-label="Alle transaksjoner">
+    <button class="nb-x" onclick="nbClose('nb-tx-modal')" aria-label="Lukk"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 class="nb-h">Alle transaksjoner</h2>
+    <p class="nb-lbl">Nyeste først</p>
+    <div id="nb-tx-list"></div>
+  </div>
+</div>
+<div class="nb-modal" id="nb-logout-modal" onclick="if(event.target===this)nbClose('nb-logout-modal')">
+  <div class="nb-dialog c" role="dialog" aria-modal="true" aria-label="Logg ut">
+    <h2 class="nb-h">Vil du logge ut?</h2>
+    <p class="nb-p">Neste gang scanner du bankkortet og taster PIN igjen.</p>
+    <div class="nb-row2"><button class="nb-btn nb-btn-ghost" onclick="nbClose('nb-logout-modal')">Avbryt</button><button class="nb-btn nb-btn-primary" onclick="nbLogout()">Logg ut</button></div>
+  </div>
+</div>
+
+<!-- ARBEIDSPLAN -->
+<div class="screen ap2" id="screen-arbeidsplan">
+  <div class="ap2-scene" id="ap-scene" aria-hidden="true"></div>
+  <a class="ap2-back" id="ap-back-btn" onclick="apBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg><span id="ap-back-lbl">Ut</span></a>
+
+  <div class="ap2-landing" id="ap-landing">
+    <header class="ap2-head">
+      <div class="ap2-kicker"><span class="spark">✦</span> Myntland <span class="spark">✦</span></div>
+      <div class="ap2-title">Mine arbeidsplaner</div>
+    </header>
+    <div class="ap2-stage">
+      <button class="ap2-arrow prev" id="ap-prev" type="button" aria-label="Forrige"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
+      <div class="ap2-viewport" id="ap-viewport"><div class="ap2-board" id="ap-board"></div></div>
+      <button class="ap2-arrow next" id="ap-next" type="button" aria-label="Neste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+      <div class="ap2-dots" id="ap-dots"></div>
+    </div>
+  </div>
+
+  <div class="ap2-plan" id="ap-plan" style="display:none">
+    <header class="ap2-head">
+      <div class="ap2-kicker"><span class="dot"></span> Myntland &middot; Arbeidsplan <span class="dot"></span></div>
+      <div class="ap2-title-wrap"><span class="ap2-fagikon" id="ap-fagikon"></span><span class="ap2-title" id="ap-plan-title">Norsk</span></div>
+      <div class="ap2-subtitle" id="ap-plan-theme" style="display:none"></div>
+    </header>
+    <main class="ap2-grid" id="ap-grid"></main>
+  </div>
+</div>
+
+<!-- OVERLAYS -->
+<div class="scanner-overlay" id="scanner-overlay">
+  <div class="scanner-header"><div class="scanner-title" id="scanner-title">Scan QR</div><button class="scanner-close" onclick="stopScan()">✕</button></div>
+  <div class="scanner-video-wrap"><video id="scanner-video" playsinline muted></video><div class="scanner-frame"></div><div class="scanner-hint" id="scanner-hint">Hold QR innenfor rammen</div></div>
+</div>
+
+
+<!-- PURCHASE PIN OVERLAY -->
+<div class="pin-overlay" id="purchase-pin-overlay">
+  <div class="nb-dialog c w-pin">
+    <div class="pin-ov-title">Bekreft kjøp</div>
+    <div id="purchase-item-name"></div>
+    <div class="pin-ov-amount" id="purchase-item-price"></div>
+    <div class="pin-ov-card">
+      <p class="nb-lbl">Tast PIN-koden din</p>
+      <div class="pin-ov-dots"><div class="pin-ov-dot" id="bpdot-0"></div><div class="pin-ov-dot" id="bpdot-1"></div><div class="pin-ov-dot" id="bpdot-2"></div><div class="pin-ov-dot" id="bpdot-3"></div></div>
+      <div class="pin-ov-err" id="purchase-pin-error"></div>
+      <div class="pin-ov-numpad">
+        <button class="pin-ov-btn" onclick="bpp('1')">1</button><button class="pin-ov-btn" onclick="bpp('2')">2</button><button class="pin-ov-btn" onclick="bpp('3')">3</button>
+        <button class="pin-ov-btn" onclick="bpp('4')">4</button><button class="pin-ov-btn" onclick="bpp('5')">5</button><button class="pin-ov-btn" onclick="bpp('6')">6</button>
+        <button class="pin-ov-btn" onclick="bpp('7')">7</button><button class="pin-ov-btn" onclick="bpp('8')">8</button><button class="pin-ov-btn" onclick="bpp('9')">9</button>
+        <button class="pin-ov-btn empty" tabindex="-1" aria-hidden="true"></button><button class="pin-ov-btn" onclick="bpp('0')">0</button><button class="pin-ov-btn del" onclick="bpp('DEL')" aria-label="Slett">⌫</button>
+      </div>
+    </div>
+    <button class="pin-ov-cancel" onclick="cancelPurchase()">Avbryt</button>
+  </div>
+</div>
+
+<div class="pin-overlay" id="pin-overlay">
+  <div class="nb-dialog c w-pin">
+    <div class="pin-ov-title">Bekreft betaling</div>
+    <div class="pin-ov-amount" id="pin-overlay-amount"></div>
+    <div class="pin-ov-card">
+      <p class="nb-lbl">Tast PIN-koden din</p>
+      <div class="pin-ov-dots"><div class="pin-ov-dot" id="pdot-0"></div><div class="pin-ov-dot" id="pdot-1"></div><div class="pin-ov-dot" id="pdot-2"></div><div class="pin-ov-dot" id="pdot-3"></div></div>
+      <div class="pin-ov-err" id="pin-overlay-error"></div>
+      <div class="pin-ov-numpad">
+        <button class="pin-ov-btn" onclick="pcp('1')">1</button><button class="pin-ov-btn" onclick="pcp('2')">2</button><button class="pin-ov-btn" onclick="pcp('3')">3</button>
+        <button class="pin-ov-btn" onclick="pcp('4')">4</button><button class="pin-ov-btn" onclick="pcp('5')">5</button><button class="pin-ov-btn" onclick="pcp('6')">6</button>
+        <button class="pin-ov-btn" onclick="pcp('7')">7</button><button class="pin-ov-btn" onclick="pcp('8')">8</button><button class="pin-ov-btn" onclick="pcp('9')">9</button>
+        <button class="pin-ov-btn empty" tabindex="-1" aria-hidden="true"></button><button class="pin-ov-btn" onclick="pcp('0')">0</button><button class="pin-ov-btn del" onclick="pcp('DEL')" aria-label="Slett">⌫</button>
+      </div>
+    </div>
+    <button class="pin-ov-cancel" onclick="cancelPinConfirm()">Avbryt</button>
+  </div>
+</div>
+
+<div class="input-overlay" id="input-overlay">
+  <div class="input-sheet" role="dialog" aria-modal="true">
+    <div class="input-sheet-title" id="input-sheet-title">Skriv inn beløp</div>
+    <div class="input-sheet-desc"  id="input-sheet-desc"></div>
+    <input type="number" id="input-sheet-val" placeholder="0" min="1" inputmode="numeric">
+    <div class="input-sheet-actions">
+      <button class="isa-ghost" onclick="closeInputSheet()">Avbryt</button>
+      <button class="isa-primary" id="input-sheet-confirm">Bekreft</button>
+    </div>
+  </div>
+</div>
+
+<div class="success-overlay" id="success-overlay">
+  <div class="nb-dialog c" role="dialog" aria-modal="true">
+    <div class="success-emoji" id="suc-emoji">✅</div>
+    <div class="success-title"  id="suc-title"></div>
+    <div class="success-amount" id="suc-amount"></div>
+    <div class="success-text"   id="suc-text"></div>
+    <button class="success-close" onclick="document.getElementById('success-overlay').classList.remove('open')">Fortsett</button>
+  </div>
+</div>
+
+<!-- VELG SPAREMÅL MODAL -->
+<div class="pin-overlay" id="choose-goal-modal">
+  <div class="nb-dialog" role="dialog" aria-modal="true" aria-label="Velg sparemål">
+    <h2 class="nb-h">Velg sparemål</h2>
+    <p class="nb-lbl">Skatten din går til dette målet</p>
+    <div id="choose-goal-list"></div>
+    <button class="nb-btn nb-btn-ghost" onclick="closeChooseGoalModal()">Lukk</button>
+  </div>
+</div>
+
+<div class="quiz-overlay" id="quiz-overlay">
+  <div class="nb-dialog w-quiz" role="dialog" aria-modal="true" aria-label="Ukas økonomiquiz">
+    <div class="quiz-hd"><div class="quiz-hd-title">Ukas økonomiquiz</div><button class="quiz-close-btn" onclick="closeQuiz()" aria-label="Lukk">✕</button></div>
+    <div class="quiz-prog"><div class="quiz-prog-bar" id="quiz-prog-bar" style="width:0%"></div></div>
+    <div class="quiz-body">
+      <div class="quiz-q-num" id="quiz-q-num">Spørsmål 1 av 5</div>
+      <div class="quiz-q-text" id="quiz-q-text"></div>
+      <div class="quiz-opts" id="quiz-opts"></div>
+      <div class="quiz-fb" id="quiz-fb"></div>
+      <button class="quiz-nxt" id="quiz-nxt" onclick="nextQ()">Neste →</button>
+    </div>
+  </div>
+</div>
+<div class="quiz-result" id="quiz-result">
+  <div class="nb-dialog c" role="dialog" aria-modal="true">
+    <div class="qr-emoji" id="qr-emoji">🏆</div>
+    <div class="qr-title" id="qr-title">Bra!</div>
+    <div id="qr-score"></div>
+    <div class="qr-earned" id="qr-earned"></div>
+    <p class="nb-lbl">Mynter lagt til brukskontoen!</p>
+    <button class="qr-close" onclick="closeQuizResult()">Tilbake</button>
+  </div>
+</div>
+
+<!-- DAGEN I DAG -->
+<div class="screen" id="screen-dag">
+  <style>
+    #screen-dag{ background:linear-gradient(180deg,#bfeaf2 0%, #cdeede 42%, #dcefc7 70%, #e7f3bf 100%); color:#2a1f3d; overflow-y:auto; position:relative; }
+    #screen-dag[data-season="var"]{ background:linear-gradient(180deg,#d8f0f4 0%,#e6f2da 55%,#eef6cf 100%); }
+    #screen-dag[data-season="var"] .dag-scene .sun{ background:radial-gradient(circle at 50% 50%,#fff6d4 0%,#ffe98a 40%,rgba(255,233,138,0) 70%); }
+    #screen-dag[data-season="var"] .dag-scene .grass{ background:linear-gradient(180deg,#a6d24a,#8cbb2e); border-top-color:#6fa024; }
+    #screen-dag[data-season="host"]{ background:linear-gradient(180deg,#e8eecf 0%,#f1e9cf 55%,#edf0d4 100%); }
+    #screen-dag[data-season="host"] .dag-scene .sun{ background:radial-gradient(circle at 50% 50%,#ffe6a3 0%,#ffc06a 42%,rgba(255,192,106,0) 70%); }
+    #screen-dag[data-season="host"] .dag-scene .grass{ background:linear-gradient(180deg,#84a82e,#638019); border-top-color:#4d6618; }
+    #screen-dag[data-season="vinter"]{ background:linear-gradient(180deg,#e6eef7 0%,#eef2f8 55%,#f5f7fa 100%); }
+    #screen-dag[data-season="vinter"] .dag-scene .sun{ background:radial-gradient(circle at 50% 50%,#fff8e6 0%,#fff0c8 45%,rgba(255,240,200,0) 72%); }
+    #screen-dag[data-season="vinter"] .dag-scene .grass{ background:linear-gradient(180deg,#f6f9fc,#e3ebf3); border-top-color:#ffffff; }
+    #screen-dag[data-season="jul"]{ background:linear-gradient(180deg,#20335c 0%,#38476e 48%,#5b6285 100%); }
+    #screen-dag[data-season="jul"] .dag-scene .sky-glow{ opacity:.3; }
+    #screen-dag[data-season="jul"] .dag-scene .sun{ background:radial-gradient(circle at 50% 50%,#fdf7e6 0%,#f1e8cf 46%,rgba(241,232,207,0) 72%); }
+    #screen-dag[data-season="jul"] .dag-scene .grass{ background:linear-gradient(180deg,#f6f9fc,#dde7f0); border-top-color:#ffffff; }
+    .dag-scene .tree svg *{ transition:fill .4s ease; }
+    .dag-scene .tree .snow{ display:none; }
+    .dag-scene .tree .xmas{ display:none; }
+    .dag-stars{ position:absolute; inset:0; pointer-events:none; opacity:0; }
+    .dag-stars i{ position:absolute; display:block; border-radius:50%; background:#fff; box-shadow:0 0 6px 1px rgba(255,255,255,.7); }
+    .dag-extras{ position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .dag-extras i{ position:absolute; display:block; border-radius:50%; }
+    @keyframes dagFall{ 0%{ transform:translateY(-30px) translateX(0) rotate(0); opacity:0; } 10%{ opacity:.9; } 90%{ opacity:.9; } 100%{ transform:translateY(105vh) translateX(40px) rotate(360deg); opacity:0; } }
+    @keyframes dagTwinkle{ 0%,100%{ opacity:.25; } 50%{ opacity:1; } }
+    #screen-dag[data-season="var"] .dag-scene .pf-top{ fill:#6aa524; } #screen-dag[data-season="var"] .dag-scene .pf-mid{ fill:#8cc62e; } #screen-dag[data-season="var"] .dag-scene .pf-bot{ fill:#a6d24a; }
+    #screen-dag[data-season="var"] .dag-scene .bf-main{ fill:#8cc62e; } #screen-dag[data-season="var"] .dag-scene .bf-hi{ fill:#bfe06a; } #screen-dag[data-season="var"] .dag-scene .bf-orn{ fill:#f7b8d2; }
+    #screen-dag[data-season="host"] .dag-scene .pf-top{ fill:#5d9417; } #screen-dag[data-season="host"] .dag-scene .pf-mid{ fill:#cf7a2a; } #screen-dag[data-season="host"] .dag-scene .pf-bot{ fill:#6fa31e; }
+    #screen-dag[data-season="host"] .dag-scene .bf-main{ fill:#6fa31e; } #screen-dag[data-season="host"] .dag-scene .bf-hi{ fill:#a6d33a; } #screen-dag[data-season="host"] .dag-scene .bf-orn{ fill:#d2762a; } #screen-dag[data-season="host"] .dag-scene .trunk{ fill:#8a5a28; }
+    #screen-dag[data-season="vinter"] .dag-scene .pf-top{ fill:#2f5d3a; } #screen-dag[data-season="vinter"] .dag-scene .pf-mid{ fill:#3a6a4a; } #screen-dag[data-season="vinter"] .dag-scene .pf-bot{ fill:#46795a; }
+    #screen-dag[data-season="vinter"] .dag-scene .bf-main{ fill:#3a6a4a; } #screen-dag[data-season="vinter"] .dag-scene .bf-hi{ fill:#4e8460; } #screen-dag[data-season="vinter"] .dag-scene .bf-orn{ fill:#cfe0ea; } #screen-dag[data-season="vinter"] .dag-scene .trunk{ fill:#7a5a3a; }
+    #screen-dag[data-season="vinter"] .dag-scene .tree .snow{ display:block; }
+    #screen-dag[data-season="jul"] .dag-scene .pf-top{ fill:#246b30; } #screen-dag[data-season="jul"] .dag-scene .pf-mid{ fill:#2f7d3a; } #screen-dag[data-season="jul"] .dag-scene .pf-bot{ fill:#3a8f46; }
+    #screen-dag[data-season="jul"] .dag-scene .bf-main{ fill:#2f7d3a; } #screen-dag[data-season="jul"] .dag-scene .bf-hi{ fill:#46a052; } #screen-dag[data-season="jul"] .dag-scene .bf-orn{ fill:#e23b3b; } #screen-dag[data-season="jul"] .dag-scene .trunk{ fill:#7a5a3a; }
+    #screen-dag[data-season="jul"] .dag-scene .tree .snow{ display:block; }
+    #screen-dag[data-season="jul"] .dag-scene .tree .xmas{ display:block; }
+    #screen-dag[data-season="jul"] .dag-stars{ opacity:1; }
+    .dag-scene{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+    .dag-scene .sky-glow{ position:absolute; inset:0; background:radial-gradient(70% 55% at 50% -8%,rgba(255,255,255,.7),transparent 60%); }
+    .dag-scene .sun{ position:absolute; top:-70px; right:-50px; width:230px; height:230px; border-radius:50%; background:radial-gradient(circle at 50% 50%,#ffe9a3 0%,#ffd96b 38%,rgba(255,217,107,0) 70%); animation:dagSun 7s ease-in-out infinite; }
+    @keyframes dagSun{ 50%{ transform:scale(1.07); opacity:.92; } }
+    .dag-scene .mountains{ position:absolute; left:0; right:0; bottom:54px; height:clamp(110px,20vh,190px); opacity:.45; }
+    .dag-scene .mountains svg{ width:100%; height:100%; display:block; }
+    .dag-scene .forest{ position:absolute; left:0; right:0; bottom:0; height:170px; opacity:.9; }
+    .dag-scene .tree{ position:absolute; bottom:34px; transform-origin:bottom center; filter:drop-shadow(0 7px 6px rgba(42,31,61,.14)); }
+    .dag-scene .tree svg{ display:block; width:100%; height:auto; }
+    .dag-scene .tree.sway{ animation:dagSway 5s ease-in-out infinite; }
+    @keyframes dagSway{ 0%,100%{ transform:rotate(-2deg); } 50%{ transform:rotate(2deg); } }
+    .dag-scene .ground{ position:absolute; left:0; right:0; bottom:0; height:58px; }
+    .dag-scene .grass{ position:absolute; inset:0; background:linear-gradient(180deg,#8fbb1e,#76a017); border-top:5px solid #5d8410; border-radius:50% 50% 0 0/18px 18px 0 0; transform:scaleX(1.05); }
+    #screen-dag .top-bar{ background:#1e0f52; position:relative; z-index:2; }
+    #dag-wrap{ position:relative; z-index:1; max-width:1000px; margin:0 auto; padding:14px 14px 30px; }
+    .dag-top{ display:grid; grid-template-columns:1fr; gap:12px; margin-bottom:14px; }
+    .dag-card{ background:#fffaf0; border:4px solid #2a1f3d; border-radius:22px; padding:14px 16px; box-shadow:0 6px 0 rgba(42,31,61,.16); }
+    .dag-datecard{ display:flex; align-items:center; gap:14px; }
+    .dag-leaf{ flex:0 0 auto; width:78px; text-align:center; border:4px solid #2a1f3d; border-radius:16px; overflow:hidden; background:#fff; }
+    .dag-month{ background:#e64b3b; color:#fff; font-weight:800; font-size:14px; letter-spacing:1.5px; text-transform:uppercase; padding:4px 0; }
+    .dag-day{ font-size:42px; font-weight:800; color:#2a1f3d; line-height:1.2; }
+    .dag-weekday{ font-size:30px; font-weight:800; color:#e64b3b; line-height:1; }
+    .dag-sub{ margin-top:6px; font-weight:800; font-size:14px; color:#4a3c63; }
+    .dag-clock{ display:flex; align-items:center; gap:16px; justify-content:center; }
+    .dag-analog{ width:96px; height:96px; flex:0 0 auto; }
+    .dag-aface{ fill:#fffaf0; stroke:#2a1f3d; }
+    .dag-anum{ font-family:inherit; font-size:9px; font-weight:800; fill:#2a1f3d; text-anchor:middle; dominant-baseline:central; }
+    .dag-hand{ stroke:#2a1f3d; stroke-linecap:round; }
+    .dag-acenter{ fill:#e64b3b; stroke:#2a1f3d; stroke-width:1.4; }
+    .dag-digital{ font-size:44px; font-weight:800; color:#2a1f3d; line-height:1; font-variant-numeric:tabular-nums; }
+    .dag-words{ font-size:20px; font-weight:700; color:#2a1f3d; }
+    .dag-cols{ display:grid; grid-template-columns:1fr; gap:14px; }
+    .dag-h{ font-family:'Fredoka One',cursive; font-size:22px; color:#1e0f52; margin-bottom:10px; }
+    .dag-lessons{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px; }
+    .dag-lesson{ display:flex; align-items:center; gap:12px; background:#fff; border:3px solid #2a1f3d; border-radius:16px; padding:9px 13px; box-shadow:0 4px 0 rgba(42,31,61,.12); }
+    .dag-time{ font-size:20px; font-weight:800; color:#2a1f3d; width:74px; flex-shrink:0; font-variant-numeric:tabular-nums; }
+    .dag-ic{ width:42px; height:42px; flex-shrink:0; border:3px solid #2a1f3d; border-radius:12px; background:#f1dda8; display:grid; place-items:center; overflow:hidden; }
+    .dag-ic img{ width:34px; height:34px; object-fit:contain; }
+    .dag-name{ font-size:21px; font-weight:700; color:#2a1f3d; }
+    .dag-break{ display:flex; align-items:center; gap:12px; align-self:center; width:96%; background:linear-gradient(90deg,#eafad0,#dff3c0); border:3px dashed #5d9417; border-radius:30px; padding:7px 16px; }
+    .dag-btime{ font-size:17px; font-weight:700; color:#4a3c63; font-variant-numeric:tabular-nums; }
+    .dag-bname{ font-size:17px; font-weight:700; color:#5d9417; }
+    .dag-lesson{ position:relative; overflow:hidden; }
+    .dag-break{ position:relative; overflow:hidden; }
+    .dag-now-tag{ margin-left:auto; background:#e64b3b; color:#fff; font-weight:800; font-size:15px; padding:3px 12px; border-radius:30px; border:3px solid #2a1f3d; transform:rotate(-4deg); opacity:0; white-space:nowrap; }
+    .dag-lesson.is-now{ background:#fff7df; box-shadow:0 0 0 4px #f0b51e, 0 6px 0 rgba(42,31,61,.2); animation:dagnowglow 2.2s ease-in-out infinite; }
+    .dag-lesson.is-now .dag-now-tag{ opacity:1; animation:dagtagwiggle 1.6s ease-in-out infinite; }
+    .dag-break.is-now{ box-shadow:0 0 0 3px #f0b51e; background:linear-gradient(90deg,#eafad0,#d7efb6); }
+    .dag-now-meta{ margin-left:8px; align-self:center; white-space:nowrap; background:#2a1f3d; color:#fff; font-weight:700; font-size:14px; padding:3px 10px; border-radius:30px; }
+    .dag-break .dag-now-meta{ margin-left:auto; }
+    .dag-bar{ position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(42,31,61,.12); }
+    .dag-bar i{ display:block; height:100%; background:#1aa6a0; border-radius:0 5px 5px 0; transition:width .9s linear; }
+    @keyframes dagnowglow{ 50%{ box-shadow:0 0 0 5px #e64b3b, 0 6px 0 rgba(42,31,61,.2); } }
+    @keyframes dagtagwiggle{ 0%,100%{ transform:rotate(-6deg) scale(1); } 50%{ transform:rotate(2deg) scale(1.06); } }
+    .dag-notes{ display:flex; flex-direction:column; gap:11px; }
+    .dag-note{ background:#fff5c7; border:3px solid #2a1f3d; border-radius:14px; padding:13px 16px; font-size:20px; font-weight:600; color:#2a1f3d; line-height:1.3; box-shadow:0 4px 0 rgba(42,31,61,.12); }
+    .dag-note:nth-child(2n){ background:#ffe0cf; }
+    .dag-note:nth-child(3n){ background:#d8f0d0; }
+    .dag-empty{ font-size:18px; font-weight:600; color:#7a6f63; padding:6px 2px; }
+    @media(min-width:760px){
+      .dag-top{ grid-template-columns:1fr 1fr; }
+      .dag-cols{ grid-template-columns:1fr 1fr; align-items:start; }
+    }
+  </style>
+  <div class="dag-scene" aria-hidden="true"><div class="sky-glow"></div><div class="sun"></div><div class="dag-stars"></div><div class="mountains"><svg viewBox="0 0 1200 200" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><polygon points="0,200 0,118 150,58 330,150 480,66 650,158 820,74 1000,150 1200,86 1200,200" fill="#b7d0db"/><polygon points="0,200 230,104 400,200" fill="#9dbdd0"/><polygon points="320,200 580,60 840,200" fill="#9dbdd0"/><polygon points="740,200 1000,92 1200,200" fill="#9dbdd0"/><polygon points="580,60 540,104 620,104" fill="#fdfeff"/><polygon points="230,104 206,134 254,134" fill="#fdfeff"/><polygon points="1000,92 974,126 1026,126" fill="#fdfeff"/></svg></div><div class="forest"><div class="tree sway" style="left:-3%;width:120px;animation-duration:6s"><svg viewBox="0 0 160 270"><rect class="trunk" x="68" y="196" width="24" height="66" rx="9" fill="#b97a32" stroke="#2a1f3d" stroke-width="8"/><polygon class="pf-top" points="80,28 140,124 20,124" fill="#5d9417" stroke="#2a1f3d" stroke-width="8" stroke-linejoin="round"/><polygon class="pf-mid" points="80,82 150,176 10,176" fill="#7bb026" stroke="#2a1f3d" stroke-width="8" stroke-linejoin="round"/><polygon class="pf-bot" points="80,134 158,214 2,214" fill="#8fbb1e" stroke="#2a1f3d" stroke-width="8" stroke-linejoin="round"/><polygon class="snow" points="80,30 106,74 54,74" fill="#fff"/><circle class="xmas" cx="62" cy="150" r="7" fill="#e23b3b" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="100" cy="150" r="7" fill="#3b78e2" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="80" cy="186" r="7" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="70" cy="112" r="6" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="96" cy="114" r="6" fill="#e23b3b" stroke="#2a1f3d" stroke-width="3"/><polygon class="xmas" points="80,2 84,13 96,13 86,20 90,32 80,24 70,32 74,20 64,13 76,13" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3" stroke-linejoin="round"/></svg></div><div class="tree sway" style="left:16%;width:74px;animation-duration:4.6s"><svg viewBox="0 0 160 244"><rect class="trunk" x="68" y="152" width="24" height="88" rx="9" fill="#b97a32" stroke="#2a1f3d" stroke-width="8"/><circle class="bf-main" cx="80" cy="94" r="68" fill="#7bb026" stroke="#2a1f3d" stroke-width="8"/><circle class="bf-hi" cx="56" cy="72" r="20" fill="#a6d33a"/><circle class="bf-orn" cx="114" cy="116" r="15" fill="#e3a82a" stroke="#2a1f3d" stroke-width="6"/><circle cx="114" cy="116" r="5" fill="#fff3c2"/><ellipse class="snow" cx="74" cy="44" rx="46" ry="18" fill="#fff"/><circle class="xmas" cx="58" cy="104" r="7" fill="#3b78e2" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="98" cy="92" r="7" fill="#e23b3b" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="80" cy="128" r="6" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3"/></svg></div><div class="tree sway" style="right:16%;width:74px;animation-duration:4.2s"><svg viewBox="0 0 160 244"><rect class="trunk" x="68" y="152" width="24" height="88" rx="9" fill="#b97a32" stroke="#2a1f3d" stroke-width="8"/><circle class="bf-main" cx="80" cy="94" r="68" fill="#7bb026" stroke="#2a1f3d" stroke-width="8"/><circle class="bf-hi" cx="56" cy="72" r="20" fill="#a6d33a"/><circle class="bf-orn" cx="114" cy="116" r="15" fill="#e3a82a" stroke="#2a1f3d" stroke-width="6"/><circle cx="114" cy="116" r="5" fill="#fff3c2"/><ellipse class="snow" cx="74" cy="44" rx="46" ry="18" fill="#fff"/><circle class="xmas" cx="58" cy="104" r="7" fill="#3b78e2" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="98" cy="92" r="7" fill="#e23b3b" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="80" cy="128" r="6" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3"/></svg></div><div class="tree sway" style="right:-3%;width:120px;animation-duration:5.4s"><svg viewBox="0 0 160 270"><rect class="trunk" x="68" y="196" width="24" height="66" rx="9" fill="#b97a32" stroke="#2a1f3d" stroke-width="8"/><polygon class="pf-top" points="80,28 140,124 20,124" fill="#5d9417" stroke="#2a1f3d" stroke-width="8" stroke-linejoin="round"/><polygon class="pf-mid" points="80,82 150,176 10,176" fill="#7bb026" stroke="#2a1f3d" stroke-width="8" stroke-linejoin="round"/><polygon class="pf-bot" points="80,134 158,214 2,214" fill="#8fbb1e" stroke="#2a1f3d" stroke-width="8" stroke-linejoin="round"/><polygon class="snow" points="80,30 106,74 54,74" fill="#fff"/><circle class="xmas" cx="62" cy="150" r="7" fill="#e23b3b" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="100" cy="150" r="7" fill="#3b78e2" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="80" cy="186" r="7" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="70" cy="112" r="6" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3"/><circle class="xmas" cx="96" cy="114" r="6" fill="#e23b3b" stroke="#2a1f3d" stroke-width="3"/><polygon class="xmas" points="80,2 84,13 96,13 86,20 90,32 80,24 70,32 74,20 64,13 76,13" fill="#ffd23f" stroke="#2a1f3d" stroke-width="3" stroke-linejoin="round"/></svg></div></div><div class="dag-extras"></div><div class="ground"><div class="grass"></div></div></div>
+  <div class="top-bar">
+    <button class="back-btn" onclick="goSplashFromDag()">← Ut</button>
+    <div style="text-align:center">
+      <div class="top-bar-title">📅 Dagen i dag</div>
+      <div class="top-bar-sub" id="dag-class"></div>
+    </div>
+    <div style="width:54px"></div>
+  </div>
+  <div id="dag-wrap">
+    <div class="dag-top">
+      <div class="dag-card dag-datecard">
+        <div class="dag-leaf"><div class="dag-month" id="dag-month">juni</div><div class="dag-day" id="dag-day">4</div></div>
+        <div><div class="dag-weekday" id="dag-weekday">Torsdag</div><div class="dag-sub"><span id="dag-week">Uke 23</span> · <span id="dag-year">2026</span></div></div>
+      </div>
+      <div class="dag-card dag-clock">
+        <svg viewBox="0 0 80 80" class="dag-analog" aria-hidden="true">
+          <circle cx="40" cy="40" r="37" class="dag-aface" stroke-width="3"/>
+          <text class="dag-anum" x="40" y="10">12</text><text class="dag-anum" x="55" y="14">1</text><text class="dag-anum" x="66" y="25">2</text><text class="dag-anum" x="70" y="40">3</text><text class="dag-anum" x="66" y="55">4</text><text class="dag-anum" x="55" y="66">5</text><text class="dag-anum" x="40" y="70">6</text><text class="dag-anum" x="25" y="66">7</text><text class="dag-anum" x="14" y="55">8</text><text class="dag-anum" x="10" y="40">9</text><text class="dag-anum" x="14" y="25">10</text><text class="dag-anum" x="25" y="14">11</text>
+          <line id="dag-hour" class="dag-hand" x1="40" y1="40" x2="40" y2="26" stroke-width="4.5"/>
+          <line id="dag-min" class="dag-hand" x1="40" y1="40" x2="40" y2="17" stroke-width="3"/>
+          <circle cx="40" cy="40" r="3.2" class="dag-acenter"/>
+        </svg>
+        <div><div class="dag-digital" id="dag-digital">08:42</div><div class="dag-words" id="dag-words">fem på halv ni</div></div>
+      </div>
+    </div>
+    <div class="dag-cols">
+      <div class="dag-card"><div class="dag-h">På timeplanen</div><ol class="dag-lessons" id="dag-lessons"></ol></div>
+      <div class="dag-card"><div class="dag-h">Beskjeder fra læreren</div><div class="dag-notes" id="dag-notes"></div></div>
+    </div>
+  </div>
+  <div id="dag-picker" style="display:none;max-width:540px;margin:0 auto;padding:26px 16px;">
+    <div style="font-family:'Fredoka One',cursive;font-size:24px;color:#1e0f52;text-align:center;margin-bottom:4px;">Hvilken klasse?</div>
+    <div style="text-align:center;color:#4a3c63;font-weight:600;margin-bottom:16px;">Velg klassen din én gang – så husker nettbrettet det.</div>
+    <div id="dag-picker-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
+</div>
+
+<script defer src="elevapp57.js"></script>
+<script defer src="auksjon57-elev.js"></script>
+<!-- TESTVERSJON: tillegg for nytt design (menyboble, vinduer) -->
+<script defer src="elevapp57-test.js"></script>
+<script>
+/* Service worker: rask gjenapning av elevappen (cacher app-filer + bibliotek lokalt). */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+<script>
+// ── workspaceSettings snapshot for elevappen (fase 3) ───────────────────────
+(function() {
+  function whenReadyE(cb, tries) {
+    tries = tries || 0;
+    if (typeof window._fbReady !== 'undefined' && window._fbReady && window._ref && window._onValue) {
+      cb();
+    } else if (tries < 50) {
+      setTimeout(function(){ whenReadyE(cb, tries+1); }, 200);
+    }
+  }
+  whenReadyE(function() {
+    var wsSetRef = window._ref(window._db, 'workspaceSettings');
+    window._onValue(wsSetRef, function(snap) {
+      window._workspaceSettingsByWs = snap.val() || {};
+    });
+  });
+})();
+</script>
+<!-- Mynt-ikon: bytter 🪙-emojien til eget bilde overalt (også dynamisk innhold) -->
+<style>.myntico{height:1em;width:auto;vertical-align:-0.16em;margin:0 .04em}</style>
+<script>
+(function(){
+  var COIN='\uD83E\uDE99'; // 🪙
+  function convert(node){
+    if(!node) return;
+    if(node.nodeType===3){
+      var v=node.nodeValue;
+      if(!v || v.indexOf(COIN)===-1) return;
+      var p=node.parentNode; if(!p) return;
+      var tag=p.nodeName;
+      if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA') return;
+      var parts=v.split(COIN), frag=document.createDocumentFragment();
+      for(var i=0;i<parts.length;i++){
+        if(parts[i]) frag.appendChild(document.createTextNode(parts[i]));
+        if(i<parts.length-1){
+          var img=document.createElement('img');
+          img.className='myntico'; img.src='mynt.webp'; img.alt='mynt';
+          frag.appendChild(img);
+        }
+      }
+      p.replaceChild(frag,node);
+    } else if(node.nodeType===1){
+      var t=node.nodeName;
+      if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA'||t==='INPUT') return;
+      var kids=Array.prototype.slice.call(node.childNodes);
+      for(var i=0;i<kids.length;i++) convert(kids[i]);
+    }
+  }
+  function run(){ try{ convert(document.body); }catch(e){} }
+  try{
+    var obs=new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='childList'){ for(var j=0;j<m.addedNodes.length;j++) convert(m.addedNodes[j]); }
+        else if(m.type==='characterData'){ convert(m.target); }
+      }
+    });
+    obs.observe(document.body,{childList:true,subtree:true,characterData:true});
+  }catch(e){}
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run);
+  else run();
+})();
+</script>
+<script>
+/* Skjul loadingscreen nar appen er ferdig lastet (CSS, JS, fonter) */
+(function(){
+  var el=document.getElementById('myntland-loader');
+  if(!el) return;
+  var done=false;
+  function hide(){
+    if(done) return; done=true;
+    el.classList.add('ml-hide');
+    setTimeout(function(){ if(el&&el.parentNode) el.parentNode.removeChild(el); },600);
+  }
+  if(document.readyState==='complete'){ setTimeout(hide,250); }
+  else { window.addEventListener('load',function(){ setTimeout(hide,250); }); }
+  setTimeout(hide,8000); /* sikkerhetsnett: aldri las eleven ute */
+})();
+</script>
+</body>
+</html>
