@@ -380,9 +380,6 @@
         'Fakturaene lages natt til fredag, med frist til og med torsdag uka etter. Betaler ikke eleven, skjer dette natt til fredag:<br>' +
         '1. uke over frist: <b>purring</b> med 10 % gebyr · 2. uke: <b>innkassovarsel</b> med 25 % gebyr · 3. uke: <b>tvangsinndragelse</b> med 50 % gebyr, ' +
         'trukket fra brukskonto, så sparekonto, så fond. Gebyret regnes av fakturabeløpet.' +
-        '<div style="margin-top:.5rem;padding:.5rem .7rem;border-radius:8px;background:#FAEEDA;color:#854F0B;">' +
-        '⚠️ Elevene ser og betaler fakturaene bare i den nye nettbanken, som foreløpig er en testversjon. ' +
-        'Ikke bytt fra «Automatisk» før klassen din bruker den – ellers får elevene purringer de ikke kan se.</div>' +
       '</div>' +
       '<div id="fak-oversikt"></div>';
     var sub = page.querySelector('.page-subtitle');
