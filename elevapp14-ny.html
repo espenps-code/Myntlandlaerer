@@ -148,11 +148,14 @@
 <link rel="stylesheet" href="myntland.css">
 
 <link rel="stylesheet" href="elevapp14.css">
+<!-- nytt design ligger i et eget stilark oppå det vanlige -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="elevapp14-test.css">
 </head>
-<body>
+<body class="nb">
 <!-- LOADINGSCREEN: vises umiddelbart, skjules nar appen er klar -->
 <style id="ml-loader-style">
-#myntland-loader{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(160deg,#0e8a68,#085041);font-family:'Nunito','Segoe UI',system-ui,sans-serif;transition:opacity .5s ease}
+#myntland-loader{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#160d3a;font-family:'Nunito','Segoe UI',system-ui,sans-serif;transition:opacity .5s ease}
 #myntland-loader.ml-hide{opacity:0;pointer-events:none}
 #myntland-loader .ml-coin{width:78px;height:78px;border-radius:50%;background:linear-gradient(135deg,#FDD87A,#EF9F27);box-shadow:0 8px 22px rgba(0,0,0,.28),inset 0 -5px 9px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:#085041;font-family:'Arial Black','Nunito',sans-serif;font-weight:900;font-size:2.3rem;animation:ml-flip 1.25s cubic-bezier(.6,.05,.4,.95) infinite}
 #myntland-loader .ml-text{color:#fff;font-weight:800;font-size:1.1rem;letter-spacing:.3px;opacity:.92}
@@ -166,7 +169,7 @@
 
 
 <!-- SPLASH -->
-<div class="screen active" id="screen-splash">
+<div class="screen active nb-dark" id="screen-splash">
   <div class="splash-stage">
     <img class="splash-coin-bg" src="mynt.webp" alt="Myntland-mynt">
     <img class="splash-monster" src="data:image/webp;base64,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" alt="Myntland-monster">
@@ -190,7 +193,7 @@
 </div>
 
 <!-- LOGIN -->
-<div class="screen" id="screen-login">
+<div class="screen nb-dark" id="screen-login">
   <div class="scan-hero" aria-hidden="true"><img src="bilder/monster-bankkort-web.webp" alt="" class="scan-hero-img" width="560" height="560" decoding="async"></div>
   <div style="text-align:center;font-family:'Fredoka One',cursive;font-size:2rem;color:var(--green-dark);margin-bottom:4px;">Logg inn</div>
   <div id="login-subtitle" style="text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:1.5rem;font-weight:700;">Tast inn din 4-sifrede PIN-kode</div>
@@ -231,171 +234,171 @@
   </div>
 </div>
 
-<!-- CUSTOMER -->
-<div class="screen" id="screen-customer">
-  <div class="top-bar">
-    <button class="back-btn" onclick="goToSplash()">← Logg ut</button>
-    <div class="top-bar-title">👛 Myntland</div>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <div id="topbar-avatar" style="border-radius:50%;overflow:hidden;"></div>
-      <div id="customer-greeting" style="font-size:.85rem;font-weight:700;color:rgba(255,255,255,.85);"></div>
-    </div>
-  </div>
+<!-- CUSTOMER – NYTT DESIGN.
+     Alle id-er, klassenavn og onclick som elevapp14.js bruker er beholdt. -->
+<div class="screen nb-dark" id="screen-customer">
 
-  <!-- BANK TAB -->
-  <div class="customer-tab-content active content" id="tab-bank">
-    <div class="balance-card">
-      <div class="balance-label">Din saldo</div>
-      <div class="balance-amount" id="customer-balance">0</div>
-      <div class="balance-currency">Mynter 🪙</div>
-      <div class="live-indicator"><div class="live-dot"></div> Oppdateres i sanntid</div>
+  <nav class="bottom-nav" aria-label="Hovedmeny">
+    <svg class="nb-rail-bg" id="nb-rail-bg" width="76" height="780" aria-hidden="true"><defs><linearGradient id="nb-navg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".14"></stop><stop offset="1" stop-color="#ffffff" stop-opacity=".06"></stop></linearGradient></defs><path id="nb-rail-path" d="" fill="url(#nb-navg)" stroke="#ffffff" stroke-opacity=".3" stroke-width="1"></path></svg>
+    <img class="nb-logo" src="mynt.webp" alt="Myntland">
+    <div class="nb-items">
+      <button class="nav-item active" data-nb="oversikt" onclick="switchCustomerTab('bank',this)"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg></div><div class="nav-label">Nettbank</div></button>
+      <button class="nav-item" data-nb="sparing" onclick="switchCustomerTab('savings',this)"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div><div class="nav-label">Sparing</div></button>
+      <button class="nav-item" data-nb="merker" onclick="switchCustomerTab('merker',this);renderMerker()"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M8 3l2 5M16 3l-2 5"/></svg></div><div class="nav-label">Merker</div></button>
+      <button class="nav-item" data-nb="kort" onclick="switchCustomerTab('card',this)"><div class="nav-icon"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg></div><div class="nav-label">Kort</div></button>
     </div>
+    <button class="nb-logout" onclick="nbOpenLogout()"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V5H5v14h9v-3"/><path d="M10 12h10M17 9l3 3-3 3"/></svg>Logg ut</button>
+    <div class="nb-bubble" id="nb-bubble" aria-hidden="true"><span id="nb-bubble-icon"></span></div>
+  </nav>
 
-    <!-- SPAREKONTO SNARVEI -->
-    <div class="home-savings-card" onclick="goToSavingsTab()">
-      <div class="home-savings-left">
-        <div class="home-savings-icon">🏦</div>
-        <div>
-          <div class="home-savings-label">Sparekonto</div>
-          <div class="home-savings-sub">5 % rente hver mandag</div>
+  <div class="nb-main">
+    <header class="top-bar nb-header">
+      <div class="nb-avatar" id="topbar-avatar" aria-hidden="true"></div>
+      <div class="nb-headtxt">
+        <h1 class="top-bar-title"><span id="nb-heading">Nettbank</span></h1>
+        <p class="nb-lbl nb-sub" id="nb-subline"></p>
+        <span class="nb-hidden" id="customer-greeting"></span>
+      </div>
+      <button class="nb-btn nb-btn-primary" onclick="startScan('any')" aria-label="Skann"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg><span class="t">Skann</span></button>
+      <button class="nb-btn nb-btn-ghost nb-logout-top" onclick="nbOpenLogout()" aria-label="Logg ut"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V5H5v14h9v-3"/><path d="M10 12h10M17 9l3 3-3 3"/></svg></button>
+    </header>
+
+    <!-- BANK TAB -->
+    <div class="customer-tab-content active content" id="tab-bank">
+      <div class="nb-accgrid">
+        <div class="nb-acc bruk">
+          <div class="acc-label">Din saldo</div>
+          <div class="nb-valrow"><img class="nb-coin" src="mynt.webp" alt=""><div class="acc-val" id="customer-balance">0</div></div>
+          <div class="acc-sub"><span class="live-dot"></span>Oppdateres med en gang</div>
+        </div>
+        <!-- SPAREKONTO SNARVEI -->
+        <div class="nb-acc clickable" role="button" tabindex="0" aria-label="Åpne sparekontoen"
+             onclick="goToSavingsTab()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goToSavingsTab()}">
+          <div class="acc-label">Sparekonto</div>
+          <div class="acc-val" id="home-savings-balance">0</div>
+          <div class="acc-sub pill">+5 % rente hver mandag</div>
         </div>
       </div>
-      <div class="home-savings-right">
-        <div class="home-savings-amount"><span id="home-savings-balance">0</span> 🪙</div>
-        <div class="home-savings-arrow">›</div>
-      </div>
-    </div>
 
-    <!-- KLASSENS SPAREMÅL -->
-    <div class="class-goals-card" id="class-goals-card" style="display:none;">
-      <div class="class-goals-header">
-        <div class="class-goals-title">🎯 Klassens sparemål</div>
-        <div class="class-goals-sub">Skatt fra hele klassen går hit</div>
-      </div>
-      <div id="class-goals-body"></div>
-    </div>
-
-    <!-- QUIZ CARD -->
-    <div class="quiz-card" id="quiz-card">
-      <div class="quiz-header">
-        <div class="quiz-title">🧠 Ukas økonomiquiz</div>
-        <div class="quiz-badge" id="quiz-badge">5 spørsmål · 20🪙 per svar</div>
-      </div>
-      <div id="quiz-card-body">
-        <div style="font-size:.85rem;opacity:.85;margin-bottom:.75rem;">Test hva du vet om penger og økonomi!</div>
-        <button class="quiz-start-btn" onclick="startQuiz()">▶ Start quiz</button>
-      </div>
-    </div>
-
-    <div class="section-title">📜 Siste transaksjoner</div>
-    <div id="transaction-list">
-      <div class="empty-state"><div class="empty-icon">📜</div><div style="font-weight:700;">Ingen transaksjoner ennå</div></div>
-    </div>
-  </div>
-
-  <!-- CARD TAB -->
-  <div class="customer-tab-content content" id="tab-card">
-    <div class="bank-card">
-      <div class="card-band">
-        <span class="card-brand">MYNTLAND</span>
-        <span class="card-emblem">M</span>
-      </div>
-      <div class="card-main">
-        <div class="card-toprow">
-          <div class="card-chip"></div>
-          <div id="card-avatar-wrap" class="card-avatar"></div>
-        </div>
-        <div class="card-number" id="card-number">•••• ••••</div>
-        <div class="card-bottom">
-          <div>
-            <div class="card-label">Kortholder</div>
-            <div class="card-holder" id="card-holder">Elev</div>
+      <div class="nb-cols a">
+        <section class="nb-glass">
+          <div class="nb-sechead"><h2 class="section-title">Siste transaksjoner</h2><button class="nb-lnk" onclick="nbOpenAllTx()">Se alle</button></div>
+          <div id="transaction-list">
+            <div class="empty-state"><div class="empty-icon">📜</div><div style="font-weight:700;">Ingen transaksjoner ennå</div></div>
           </div>
-          <div class="card-acct">Brukskonto</div>
+        </section>
+        <div class="nb-stack">
+          <!-- KLASSENS SPAREMÅL -->
+          <div class="class-goals-card" id="class-goals-card" style="display:none;">
+            <div class="class-goals-header">
+              <div class="class-goals-title">Klassens sparemål</div>
+              <div class="class-goals-sub">Skatt fra hele klassen går hit</div>
+            </div>
+            <div id="class-goals-body"></div>
+          </div>
+          <!-- QUIZ CARD -->
+          <div class="quiz-card" id="quiz-card">
+            <div class="nb-quizhead">
+              <h2 class="section-title">Ukas økonomiquiz</h2>
+              <div class="quiz-badge" id="quiz-badge">5 spørsmål · 20🪙 per svar</div>
+            </div>
+            <div id="quiz-card-body">
+              <div style="font-size:.85rem;opacity:.85;margin-bottom:.75rem;">Test hva du vet om penger og økonomi!</div>
+              <button class="quiz-start-btn" onclick="startQuiz()">▶ Start quiz</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <!-- PIN-visning -->
-    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:12px;padding:.7rem 1rem;margin-bottom:.75rem;border:1.5px solid var(--border);">
-      <div>
-        <div style="font-size:.7rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">PIN-kode</div>
-        <div id="pin-display-14" style="font-family:'Fredoka One',cursive;font-size:1.4rem;letter-spacing:.4rem;color:var(--green-dark);">••••</div>
+
+    <!-- SPAREKONTO TAB -->
+    <div class="customer-tab-content content" id="tab-savings">
+      <div class="nb-cols b">
+        <div class="nb-stack">
+          <section class="nb-glass nb-savecard">
+            <p class="nb-lbl">Sparekonto</p>
+            <div class="nb-valrow"><img class="nb-coin" src="mynt.webp" alt=""><div class="acc-val" id="savings-balance">0</div></div>
+            <div class="acc-sub pill">5 % rente hver uke (utbetales mandag)</div>
+            <div class="nb-row2">
+              <button class="nb-btn nb-btn-primary" onclick="openDepositModal()">Sett inn</button>
+              <button class="nb-btn nb-btn-ghost" onclick="openWithdrawModal()">Ta ut</button>
+            </div>
+          </section>
+          <section class="nb-glass savings-chart-card">
+            <h2 class="section-title">Slik har sparingen vokst</h2>
+            <canvas id="savings-chart" width="600" height="220" style="width:100%;height:220px;display:block;"></canvas>
+            <div id="savings-chart-empty" class="nb-lbl" style="text-align:center;padding:1.5rem 0;display:none;">Sett inn dine første mynter for å se kurven vokse!</div>
+            <div class="nb-legend">
+              <span><i style="background:#5fe0b0"></i>Innskudd / uttak</span>
+              <span><i style="background:#EF9F27"></i>Renter (mandag)</span>
+            </div>
+          </section>
+        </div>
+        <div class="nb-stack">
+          <section class="nb-glass nb-tip">
+            <h2 class="section-title">Visste du?</h2>
+            <p>Banken sjekker sparekontoen din <strong>hver dag</strong> og gir deg litt renter for hver dag pengene har ligget der. Hver mandag legger Myntland sammen alle dagene og betaler ut rentene.</p>
+            <div class="nb-tiles">
+              <div class="nb-tile good"><b>Sett inn mandag</b><span>Pengene rekker 7 dager – mest renter</span></div>
+              <div class="nb-tile"><b>Sett inn søndag</b><span>Pengene rekker bare 1 dag – veldig lite renter</span></div>
+            </div>
+            <p><strong>I ekte banker</strong> fungerer det på samme måte: renter regnes hver dag, men legges på kontoen din én gang i året.</p>
+          </section>
+          <section class="nb-glass">
+            <h2 class="section-title">Sparehistorikk</h2>
+            <div id="savings-history">
+              <div class="empty-state"><div class="empty-icon">🏦</div><div style="font-weight:700;">Ingen innskudd ennå</div></div>
+            </div>
+          </section>
+        </div>
       </div>
-      <button id="pin-toggle-btn-14" onclick="togglePinDisplay14()"
-        style="background:var(--green-light);border:none;border-radius:10px;padding:8px 14px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.82rem;color:var(--green-dark);cursor:pointer;">
-        👁 Vis PIN
-      </button>
     </div>
-    <div class="pay-instruction">
-      <div class="pay-instruction-title">💳 Slik bruker du kortet</div>
-      <div style="font-size:.88rem;color:var(--green-dark);font-weight:700;">
-        Skann QR-koder for å betale eller motta belønninger 📷
+
+    <!-- MERKER TAB -->
+    <div class="customer-tab-content content" id="tab-merker">
+      <div class="merke-info-box">Samle merker ved å spare og ta quiz! Hvert merke gir mynter som bonus.</div>
+      <div id="merker-list"></div>
+    </div>
+
+    <!-- CARD TAB -->
+    <div class="customer-tab-content content" id="tab-card">
+      <div class="nb-cols b">
+        <div class="nb-cardwrap">
+          <div class="nb-bankcard">
+            <div class="nb-bc-row"><span class="nb-bc-brand">MYNTLAND</span><div id="card-avatar-wrap" class="card-avatar"></div></div>
+            <div class="nb-bc-chip" aria-hidden="true"></div>
+            <div class="nb-bc-num" id="card-number">•••• ••••</div>
+            <div class="nb-bc-row end">
+              <div style="min-width:0"><div class="nb-bc-lbl">Kortholder</div><div class="nb-bc-val" id="card-holder">Elev</div></div>
+              <div style="text-align:right;flex-shrink:0"><div class="nb-bc-lbl">PIN-kode</div><div class="nb-bc-val" id="pin-display-14">••••</div></div>
+            </div>
+          </div>
+        </div>
+        <section class="nb-glass nb-cardinfo">
+          <h2 class="section-title">Slik bruker du kortet</h2>
+          <p class="nb-p">Skann QR-koder for å betale eller få belønninger.</p>
+          <button class="nb-btn nb-btn-ghost" id="pin-toggle-btn-14" onclick="togglePinDisplay14()">👁 Vis PIN</button>
+          <button class="nb-btn nb-btn-primary" onclick="startScan('any')"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>Skann betaling eller belønning</button>
+        </section>
       </div>
     </div>
-    <button class="action-btn action-btn-amber" onclick="startScan('any')">📷 Skann betaling eller belønning</button>
   </div>
+</div>
 
-  <!-- SPAREKONTO TAB -->
-  <div class="customer-tab-content content" id="tab-savings">
-    <div class="savings-card">
-      <div class="savings-label">🏦 Sparekonto</div>
-      <div class="savings-amount" id="savings-balance">0</div>
-      <div class="savings-currency">Mynter 🪙</div>
-      <div class="savings-rate">📈 5 % rente hver uke (utbetales mandag)</div>
-    </div>
-
-    <div style="display:flex;gap:8px;margin-bottom:1.25rem;">
-      <button class="action-btn action-btn-amber" style="margin-bottom:0;font-size:1rem;padding:14px;" onclick="openDepositModal()">💰 Sett inn</button>
-      <button class="action-btn action-btn-ghost" style="margin-bottom:0;font-size:1rem;padding:14px;" onclick="openWithdrawModal()">↩️ Ta ut</button>
-    </div>
-
-    <div class="savings-chart-card">
-      <div class="savings-chart-title">📊 Utvikling siste 2 mnd</div>
-      <canvas id="savings-chart" width="600" height="220" style="width:100%;height:220px;display:block;"></canvas>
-      <div id="savings-chart-empty" style="text-align:center;color:var(--muted);font-size:.85rem;padding:1.5rem 0;display:none;">Sett inn dine første mynter for å se kurven vokse!</div>
-      <div style="display:flex;gap:14px;justify-content:center;margin-top:.5rem;font-size:.74rem;color:var(--muted);font-weight:700;flex-wrap:wrap;">
-        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:#1D9E75;display:inline-block;"></span>Innskudd / uttak</span>
-        <span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:#EF9F27;display:inline-block;"></span>Renter (mandag)</span>
-      </div>
-    </div>
-
-    <div class="merke-info-box" style="margin-top:1rem;">
-      💡 <strong>Visste du?</strong> Banken sjekker sparekontoen din <strong>hver dag</strong> og gir deg litt renter for hver dag pengene har ligget der. Hver mandag legger Myntland sammen alle dagene og betaler ut rentene. 📅
-      <div style="margin-top:.5rem;">
-        🚀 Innskudd <strong>mandag</strong> → pengene rekker 7 dager → mest renter!<br>
-        🐢 Innskudd <strong>søndag</strong> → pengene rekker bare 1 dag → veldig lite renter.
-      </div>
-      <div style="margin-top:.6rem;padding-top:.6rem;border-top:1.5px dashed var(--border);">
-        🏦 <strong>I ekte banker</strong> fungerer det på samme måte: renter regnes hver dag, men legges på kontoen din én gang i året.
-      </div>
-    </div>
-
-    <div class="section-title" style="margin-top:1.5rem;">📜 Sparehistorikk</div>
-    <div id="savings-history">
-      <div class="empty-state"><div class="empty-icon">🏦</div><div style="font-weight:700;">Ingen innskudd ennå</div></div>
-    </div>
+<!-- vinduer som hører til det nye designet -->
+<div class="nb-modal nb-dark" id="nb-tx-modal" onclick="if(event.target===this)nbClose('nb-tx-modal')">
+  <div class="nb-dialog w-tx" role="dialog" aria-modal="true" aria-label="Alle transaksjoner">
+    <button class="nb-x" onclick="nbClose('nb-tx-modal')" aria-label="Lukk"><svg class="nb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 class="nb-h">Alle transaksjoner</h2>
+    <p class="nb-lbl">Nyeste først</p>
+    <div id="nb-tx-list"></div>
   </div>
-
-  <!-- MERKER TAB -->
-  <div class="customer-tab-content content" id="tab-merker">
-    <div class="section-title">🏅 Mine merker</div>
-    <div class="merke-info-box">🎯 Samle merker ved å spare og ta quiz! Hvert merke gir mynter som bonus. 💰</div>
-    <div id="merker-list"></div>
-  </div>
-
-  <div class="bottom-nav">
-    <button class="nav-item active" onclick="switchCustomerTab('bank',this)">
-      <div class="nav-icon">🏦</div><div class="nav-label">Nettbank</div>
-    </button>
-    <button class="nav-item" onclick="switchCustomerTab('savings',this)">
-      <div class="nav-icon">💰</div><div class="nav-label">Sparing</div>
-    </button>
-    <button class="nav-item" onclick="switchCustomerTab('merker',this);renderMerker()">
-      <div class="nav-icon">🏅</div><div class="nav-label">Merker</div>
-    </button>
-    <button class="nav-item" onclick="switchCustomerTab('card',this)">
-      <div class="nav-icon">💳</div><div class="nav-label">Kort</div>
-    </button>
+</div>
+<div class="nb-modal nb-dark" id="nb-logout-modal" onclick="if(event.target===this)nbClose('nb-logout-modal')">
+  <div class="nb-dialog c" role="dialog" aria-modal="true" aria-label="Logg ut">
+    <h2 class="nb-h">Vil du logge ut?</h2>
+    <p class="nb-p">Neste gang skanner du bankkortet og taster PIN igjen.</p>
+    <div class="nb-row2"><button class="nb-btn nb-btn-ghost" onclick="nbClose('nb-logout-modal')">Avbryt</button><button class="nb-btn nb-btn-primary" onclick="nbLogout()">Logg ut</button></div>
   </div>
 </div>
 
@@ -609,31 +612,22 @@
 </div>
 
 <!-- PIN CONFIRMATION OVERLAY (before payment) -->
-<div class="pin-overlay" id="pin-overlay">
-  <div class="pin-overlay-title">🔐 Bekreft med PIN</div>
-  <div class="pin-overlay-amount" id="pin-overlay-amount"></div>
-  <div class="pin-overlay-card">
-    <div class="pin-overlay-dots" id="pin-overlay-dots">
-      <div class="pin-overlay-dot" id="pdot-0"></div><div class="pin-overlay-dot" id="pdot-1"></div>
-      <div class="pin-overlay-dot" id="pdot-2"></div><div class="pin-overlay-dot" id="pdot-3"></div>
+<div class="pin-overlay nb-dark" id="pin-overlay">
+  <div class="nb-dialog c w-pin" role="dialog" aria-modal="true">
+    <div class="pin-overlay-title">Bekreft med PIN</div>
+    <div class="pin-overlay-amount" id="pin-overlay-amount"></div>
+    <div class="pin-overlay-card">
+      <div class="pin-overlay-dots" id="pin-overlay-dots"><div class="pin-overlay-dot" id="pdot-0"></div><div class="pin-overlay-dot" id="pdot-1"></div><div class="pin-overlay-dot" id="pdot-2"></div><div class="pin-overlay-dot" id="pdot-3"></div></div>
+      <div class="pin-overlay-error" id="pin-overlay-error"></div>
+      <div class="pin-overlay-numpad">
+        <button class="pin-overlay-btn" onclick="pinConfirmPress('1')">1</button><button class="pin-overlay-btn" onclick="pinConfirmPress('2')">2</button><button class="pin-overlay-btn" onclick="pinConfirmPress('3')">3</button>
+        <button class="pin-overlay-btn" onclick="pinConfirmPress('4')">4</button><button class="pin-overlay-btn" onclick="pinConfirmPress('5')">5</button><button class="pin-overlay-btn" onclick="pinConfirmPress('6')">6</button>
+        <button class="pin-overlay-btn" onclick="pinConfirmPress('7')">7</button><button class="pin-overlay-btn" onclick="pinConfirmPress('8')">8</button><button class="pin-overlay-btn" onclick="pinConfirmPress('9')">9</button>
+        <div class="pin-overlay-btn empty" aria-hidden="true"></div><button class="pin-overlay-btn" onclick="pinConfirmPress('0')">0</button><button class="pin-overlay-btn del" onclick="pinConfirmPress('DEL')" aria-label="Slett siste tall">⌫</button>
+      </div>
     </div>
-    <div class="pin-overlay-error" id="pin-overlay-error"></div>
-    <div class="pin-overlay-numpad">
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('1')">1</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('2')">2</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('3')">3</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('4')">4</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('5')">5</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('6')">6</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('7')">7</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('8')">8</button>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('9')">9</button>
-      <div class="pin-overlay-btn empty"></div>
-      <button class="pin-overlay-btn" onclick="pinConfirmPress('0')">0</button>
-      <button class="pin-overlay-btn del" onclick="pinConfirmPress('DEL')">⌫</button>
-    </div>
+    <button class="pin-overlay-cancel" onclick="cancelPinConfirm()">Avbryt</button>
   </div>
-  <button class="pin-overlay-cancel" onclick="cancelPinConfirm()">Avbryt</button>
 </div>
 
 <!-- CASHIER WAITING OVERLAY (after scanning student card – waiting for PIN) -->
@@ -722,115 +716,106 @@
 </style>
 
 <!-- CUSTOMER PAYMENT REQUEST OVERLAY (incoming from cashier) -->
-<div class="pin-overlay" id="customer-payreq-overlay" style="z-index:500;">
-  <div class="pin-overlay-card" style="background:rgba(255,255,255,.97);max-width:380px;width:100%;">
-    <div style="text-align:center;font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--green-dark);margin-bottom:.25rem;">🛒 Bekreft kjøp</div>
-    <div style="text-align:center;font-size:.85rem;color:var(--muted);margin-bottom:.75rem;font-weight:700;">Kassen sendte deg dette kjøpet</div>
-    <div id="payreq-cart-list" style="background:var(--green-light,#E0F4F1);border-radius:12px;padding:.75rem;margin-bottom:.75rem;max-height:200px;overflow-y:auto;font-family:'Nunito',sans-serif;"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--amber,#F4A261);color:white;border-radius:12px;padding:.75rem 1rem;margin-bottom:1rem;">
-      <span style="font-family:'Nunito',sans-serif;font-weight:800;font-size:.9rem;">SUM</span>
-      <span id="payreq-total" style="font-family:'Fredoka One',cursive;font-size:1.5rem;">0 🪙</span>
+<div class="pin-overlay nb-dark" id="customer-payreq-overlay" style="z-index:500;">
+  <div class="nb-dialog c w-pay" role="dialog" aria-modal="true" aria-label="Bekreft kjøp">
+    <div class="nb-payl">
+      <h2 class="nb-h">Bekreft kjøp</h2>
+      <p class="nb-lbl">Kassen sendte deg dette kjøpet</p>
+      <div id="payreq-cart-list"></div>
+      <div class="nb-sumrow"><span>SUM</span><span id="payreq-total">0 🪙</span></div>
+      <div id="payreq-mode-banner" style="display:none;">🎮 Lekemodus – ingen mynter trekkes</div>
     </div>
-    <div id="payreq-mode-banner" style="display:none;background:#FFF6DD;border:2px dashed var(--amber,#F4A261);border-radius:10px;padding:.5rem .75rem;margin-bottom:.75rem;font-size:.78rem;color:#854F0B;font-weight:800;text-align:center;">🎮 Lekemodus – ingen mynter trekkes</div>
-    <div style="text-align:center;font-family:'Nunito',sans-serif;font-weight:800;color:var(--green-dark);margin-bottom:.5rem;font-size:.95rem;">🔐 Tast PIN for å bekrefte</div>
-    <div class="pin-overlay-dots" id="payreq-dots" style="margin:0 0 .5rem;">
-      <div class="pin-overlay-dot" id="payreq-dot-0" style="border-color:rgba(0,0,0,.25);"></div>
-      <div class="pin-overlay-dot" id="payreq-dot-1" style="border-color:rgba(0,0,0,.25);"></div>
-      <div class="pin-overlay-dot" id="payreq-dot-2" style="border-color:rgba(0,0,0,.25);"></div>
-      <div class="pin-overlay-dot" id="payreq-dot-3" style="border-color:rgba(0,0,0,.25);"></div>
+    <div class="nb-payr">
+      <p class="nb-lbl">Tast PIN for å bekrefte</p>
+      <div class="pin-overlay-dots" id="payreq-dots"><div class="pin-overlay-dot" id="payreq-dot-0"></div><div class="pin-overlay-dot" id="payreq-dot-1"></div><div class="pin-overlay-dot" id="payreq-dot-2"></div><div class="pin-overlay-dot" id="payreq-dot-3"></div></div>
+      <div class="pin-overlay-error" id="payreq-error"></div>
+      <div class="pin-overlay-numpad">
+        <button class="pin-overlay-btn" onclick="payreqPinPress('1')">1</button><button class="pin-overlay-btn" onclick="payreqPinPress('2')">2</button><button class="pin-overlay-btn" onclick="payreqPinPress('3')">3</button>
+        <button class="pin-overlay-btn" onclick="payreqPinPress('4')">4</button><button class="pin-overlay-btn" onclick="payreqPinPress('5')">5</button><button class="pin-overlay-btn" onclick="payreqPinPress('6')">6</button>
+        <button class="pin-overlay-btn" onclick="payreqPinPress('7')">7</button><button class="pin-overlay-btn" onclick="payreqPinPress('8')">8</button><button class="pin-overlay-btn" onclick="payreqPinPress('9')">9</button>
+        <div class="pin-overlay-btn empty" aria-hidden="true"></div><button class="pin-overlay-btn" onclick="payreqPinPress('0')">0</button><button class="pin-overlay-btn del" onclick="payreqPinPress('DEL')" aria-label="Slett siste tall">⌫</button>
+      </div>
+      <button class="pin-overlay-cancel" onclick="declinePaymentRequest()">Avbryt</button>
     </div>
-    <div id="payreq-error" style="color:#C0392B;font-size:.85rem;font-weight:700;text-align:center;min-height:20px;margin-bottom:8px;"></div>
-    <div class="pin-overlay-numpad">
-      <button class="pin-overlay-btn" onclick="payreqPinPress('1')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">1</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('2')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">2</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('3')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">3</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('4')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">4</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('5')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">5</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('6')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">6</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('7')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">7</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('8')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">8</button>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('9')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">9</button>
-      <div class="pin-overlay-btn empty"></div>
-      <button class="pin-overlay-btn" onclick="payreqPinPress('0')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">0</button>
-      <button class="pin-overlay-btn del" onclick="payreqPinPress('DEL')" style="background:var(--bg,#F4F1EB);color:var(--green-dark);border:2px solid rgba(0,0,0,.08);">⌫</button>
-    </div>
-    <button class="pin-overlay-cancel" onclick="declinePaymentRequest()" style="color:var(--muted);border-color:rgba(0,0,0,.15);margin-top:.75rem;width:100%;">Avbryt</button>
   </div>
 </div>
 
 <!-- QUIZ QUESTION OVERLAY -->
-<div class="quiz-overlay" id="quiz-overlay">
-  <div class="quiz-q-header">
-    <div class="quiz-q-title">🧠 Ukas økonomiquiz</div>
-    <button class="quiz-q-close" onclick="closeQuiz()">✕ Avslutt</button>
-  </div>
-  <div class="quiz-progress"><div class="quiz-progress-bar" id="quiz-progress-bar" style="width:0%"></div></div>
-  <div class="quiz-body">
-    <div class="quiz-q-num" id="quiz-q-num">Spørsmål 1 av 5</div>
-    <div class="quiz-q-text" id="quiz-q-text"></div>
-    <div class="quiz-options" id="quiz-options"></div>
-    <div class="quiz-feedback" id="quiz-feedback"></div>
-    <button class="quiz-next-btn" id="quiz-next-btn" onclick="nextQuestion()">Neste spørsmål →</button>
+<div class="quiz-overlay nb-dark" id="quiz-overlay">
+  <div class="nb-dialog w-quiz" role="dialog" aria-modal="true" aria-label="Ukas økonomiquiz">
+    <div class="quiz-q-header">
+      <div class="quiz-q-title">Ukas økonomiquiz</div>
+      <button class="quiz-q-close" onclick="closeQuiz()" aria-label="Avslutt">✕</button>
+    </div>
+    <div class="quiz-progress"><div class="quiz-progress-bar" id="quiz-progress-bar" style="width:0%"></div></div>
+    <div class="quiz-body">
+      <div class="quiz-q-num" id="quiz-q-num">Spørsmål 1 av 5</div>
+      <div class="quiz-q-text" id="quiz-q-text"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+      <button class="quiz-next-btn" id="quiz-next-btn" onclick="nextQuestion()">Neste spørsmål →</button>
+    </div>
   </div>
 </div>
 
 <!-- QUIZ RESULT OVERLAY -->
-<div class="quiz-result-overlay" id="quiz-result-overlay">
-  <div class="quiz-result-emoji" id="quiz-result-emoji">🏆</div>
-  <div class="quiz-result-title" id="quiz-result-title">Bra jobbet!</div>
-  <div class="quiz-result-score" id="quiz-result-score"></div>
-  <div class="quiz-result-earned" id="quiz-result-earned"></div>
-  <div style="font-size:.85rem;color:rgba(255,255,255,.75);margin-bottom:.5rem;">Mynter lagt til kontoen din!</div>
-  <button class="quiz-result-close" onclick="closeQuizResult()">Tilbake til nettbank</button>
+<div class="quiz-result-overlay nb-dark" id="quiz-result-overlay">
+  <div class="nb-dialog c" role="dialog" aria-modal="true">
+    <div class="quiz-result-emoji" id="quiz-result-emoji">🏆</div>
+    <div class="quiz-result-title" id="quiz-result-title">Bra jobbet!</div>
+    <div class="quiz-result-score" id="quiz-result-score"></div>
+    <div class="quiz-result-earned" id="quiz-result-earned"></div>
+    <p class="nb-lbl">Mynter lagt til kontoen din!</p>
+    <button class="quiz-result-close" onclick="closeQuizResult()">Tilbake til nettbank</button>
+  </div>
 </div>
 
 <!-- SUCCESS -->
-<div class="success-overlay" id="success-overlay">
-  <div class="success-emoji" id="success-emoji">✅</div>
-  <div class="success-title" id="success-title">Betalt!</div>
-  <div class="success-amount" id="success-amount"></div>
-  <div class="success-text" id="success-text"></div>
-  <button class="success-close" onclick="document.getElementById('success-overlay').classList.remove('open');">Fortsett</button>
+<div class="success-overlay nb-dark" id="success-overlay">
+  <div class="nb-dialog c" role="dialog" aria-modal="true">
+    <div class="success-emoji" id="success-emoji">✅</div>
+    <div class="success-title" id="success-title">Betalt!</div>
+    <div class="success-amount" id="success-amount"></div>
+    <div class="success-text" id="success-text"></div>
+    <button class="success-close" onclick="document.getElementById('success-overlay').classList.remove('open');">Fortsett</button>
+  </div>
 </div>
 
 <!-- INNSKUDD/UTTAK MODAL -->
-<div class="pin-overlay" id="savings-modal">
-  <div class="pin-overlay-card" style="background:rgba(255,255,255,.97);max-width:340px;">
-    <div style="font-family:'Fredoka One',cursive;font-size:1.6rem;color:var(--green-dark);text-align:center;margin-bottom:.25rem;" id="savings-modal-title">💰 Sett inn på sparekonto</div>
-    <div style="text-align:center;color:var(--muted);font-size:.85rem;margin-bottom:1rem;font-weight:700;" id="savings-modal-info">Hovedkonto: 0 🪙</div>
-    <div style="margin-bottom:1rem;">
-      <label style="display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px;">Beløp (mynter)</label>
-      <input type="number" id="savings-modal-amount" min="1" placeholder="50"
-        style="width:100%;padding:12px;border:2px solid var(--border);border-radius:12px;font-family:'Fredoka One',cursive;font-size:1.6rem;color:var(--green-dark);text-align:center;">
-    </div>
-    <div id="savings-modal-error" style="color:var(--coral);font-size:.85rem;font-weight:700;margin-bottom:.5rem;text-align:center;min-height:1.2rem;"></div>
-    <div style="display:flex;gap:8px;">
-      <button onclick="closeSavingsModal()" style="flex:1;padding:14px;border-radius:12px;border:2px solid var(--border);background:white;color:var(--muted);font-family:'Nunito',sans-serif;font-weight:800;cursor:pointer;">Avbryt</button>
-      <button id="savings-modal-confirm" onclick="confirmSavingsAction()" style="flex:1;padding:14px;border-radius:12px;border:none;background:var(--green);color:white;font-family:'Nunito',sans-serif;font-weight:800;cursor:pointer;">Bekreft</button>
+<div class="pin-overlay nb-dark" id="savings-modal">
+  <div class="nb-dialog c" role="dialog" aria-modal="true">
+    <h2 class="nb-h" id="savings-modal-title">💰 Sett inn på sparekonto</h2>
+    <p class="nb-lbl" id="savings-modal-info">Hovedkonto: 0 🪙</p>
+    <label class="nb-lbl" for="savings-modal-amount">Hvor mange mynter?</label>
+    <input type="number" id="savings-modal-amount" min="1" placeholder="50" inputmode="numeric">
+    <div id="savings-modal-error"></div>
+    <div class="nb-row2">
+      <button class="nb-btn nb-btn-ghost" onclick="closeSavingsModal()">Avbryt</button>
+      <button class="nb-btn nb-btn-primary" id="savings-modal-confirm" onclick="confirmSavingsAction()">Bekreft</button>
     </div>
   </div>
 </div>
 
 <!-- HENDELSE-BEKREFTELSE MODAL -->
-<div class="pin-overlay" id="event-modal">
-  <div class="pin-overlay-card" style="background:rgba(255,255,255,.97);max-width:340px;text-align:center;">
-    <div style="font-size:3.5rem;margin-bottom:.25rem;" id="event-modal-emoji">🎲</div>
-    <div style="font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--green-dark);margin-bottom:.5rem;" id="event-modal-desc">Hendelse</div>
-    <div style="font-family:'Fredoka One',cursive;font-size:2.2rem;line-height:1;margin-bottom:1rem;" id="event-modal-amount">+0 🪙</div>
-    <div style="display:flex;gap:8px;">
-      <button onclick="cancelEvent()" style="flex:1;padding:14px;border-radius:12px;border:2px solid var(--border);background:white;color:var(--muted);font-family:'Nunito',sans-serif;font-weight:800;cursor:pointer;">Avbryt</button>
-      <button onclick="acceptEvent()" style="flex:1;padding:14px;border-radius:12px;border:none;background:var(--amber);color:var(--green-dark);font-family:'Nunito',sans-serif;font-weight:800;cursor:pointer;">OK</button>
+<div class="pin-overlay nb-dark" id="event-modal">
+  <div class="nb-dialog c" role="dialog" aria-modal="true">
+    <div id="event-modal-emoji">🎲</div>
+    <h2 class="nb-h" id="event-modal-desc">Hendelse</h2>
+    <div id="event-modal-amount">+0 🪙</div>
+    <div class="nb-row2">
+      <button class="nb-btn nb-btn-ghost" onclick="cancelEvent()">Avbryt</button>
+      <button class="nb-btn nb-btn-primary" onclick="acceptEvent()">OK</button>
     </div>
   </div>
 </div>
 
 <!-- VELG SPAREMÅL MODAL -->
-<div class="pin-overlay" id="choose-goal-modal">
-  <div class="pin-overlay-card" style="background:rgba(255,255,255,.97);max-width:400px;">
-    <div style="font-family:'Fredoka One',cursive;font-size:1.4rem;color:var(--green-dark);text-align:center;margin-bottom:.5rem;">⭐ Velg sparemål</div>
-    <div style="text-align:center;color:var(--muted);font-size:.82rem;margin-bottom:1rem;font-weight:700;">Skatten din går til dette målet</div>
-    <div id="choose-goal-list" style="max-height:60vh;overflow-y:auto;margin-bottom:1rem;"></div>
-    <button onclick="closeChooseGoalModal()" style="width:100%;padding:14px;border-radius:12px;border:2px solid var(--border);background:white;color:var(--muted);font-family:'Nunito',sans-serif;font-weight:800;cursor:pointer;">Lukk</button>
+<div class="pin-overlay nb-dark" id="choose-goal-modal">
+  <div class="nb-dialog" role="dialog" aria-modal="true" aria-label="Velg sparemål">
+    <h2 class="nb-h">Velg sparemål</h2>
+    <p class="nb-lbl">Skatten din går til dette målet</p>
+    <div id="choose-goal-list"></div>
+    <button class="nb-btn nb-btn-ghost" onclick="closeChooseGoalModal()">Lukk</button>
   </div>
 </div>
 
@@ -972,6 +957,8 @@
 </div>
 
 <script defer src="elevapp14.js"></script>
+<!-- tillegg for nytt design (menyboble, vinduer) -->
+<script defer src="elevapp14-test.js"></script>
 <script>
 /* Service worker: rask gjenapning av elevappen (cacher app-filer + bibliotek lokalt). */
 if ('serviceWorker' in navigator) {
