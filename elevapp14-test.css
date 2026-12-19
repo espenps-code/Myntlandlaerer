@@ -1,0 +1,443 @@
+/* =====================================================================
+   Myntland nettbank 1–4 – NYTT DESIGN (TESTVERSJON)
+
+   Lastes ETTER elevapp14.css og overstyrer bare utseendet.
+   Alt er prefikset med body.nb, så fila gjør ingenting uten
+   class="nb" på <body> (det har bare elevapp14-test.html).
+   Logikken i elevapp14.js er urørt.
+
+   Det nye utseendet gjelder startskjermen, innloggingen, nettbanken og
+   vinduene som hører til den (merket med klassen nb-dark).
+   Kassen, restauranten, tellebrettet og «Dagen i dag» er som før.
+
+   Fasit: prototypen «Myntland nettbank – nytt design (iPad liggende)».
+   ===================================================================== */
+
+/* ---------- Ikke zoom ved raske dobbelttrykk (PIN-taster m.m. på iPad) ---------- */
+html:has(body.nb), body.nb, body.nb *{ touch-action:manipulation; }
+
+/* ---------- Farger: de gamle variablene pekes om, men bare i de mørke delene ---------- */
+.nb .nb-dark{
+  --green:#2fbf8a; --green-dark:#ffffff; --green-light:rgba(47,191,138,.18);
+  --teal:#0f7a57; --teal-dark:#ffffff; --teal-light:rgba(47,191,138,.18);
+  --blue:#0f7a57; --blue-light:rgba(47,191,138,.18);
+  --amber:#EF9F27; --amber-light:rgba(239,159,39,.16);
+  --coral:#ff9d82; --coral-light:rgba(255,140,110,.16);
+  --purple:#8f86ea; --purple-light:rgba(190,180,255,.18);
+  --bg:rgba(255,255,255,.06); --white:#fff; --text:#ffffff;
+  --muted:rgba(255,255,255,.74); --border:rgba(255,255,255,.16);
+  color:#fff; font-family:'Nunito',sans-serif;
+}
+.nb .nb-dark button{ font-family:inherit; }
+.nb .nb-dark button:focus-visible, .nb .nb-dark [role="button"]:focus-visible{ outline:2px solid #ffd28a; outline-offset:2px; }
+.nb .nb-dark button:disabled{ opacity:.45; cursor:not-allowed; }
+
+/* Mørk bakgrunn med tre fargeflekker */
+.nb #screen-splash.active::before, .nb #screen-login.active::before{
+  content:''; position:fixed; inset:0; z-index:-1;
+  background:
+    radial-gradient(620px 440px at 6% 0%, rgba(47,191,138,.38), transparent 70%),
+    radial-gradient(600px 480px at 100% 6%, rgba(83,74,183,.6), transparent 70%),
+    radial-gradient(760px 420px at 62% 112%, rgba(239,159,39,.3), transparent 70%),
+    #160d3a;
+}
+
+/* ---------- Felles byggeklosser ---------- */
+.nb .nb-glass{
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); border-radius:24px;
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12); padding:20px 22px; color:#fff; margin:0;
+}
+.nb .nb-stack{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+.nb .nb-cols{ display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin-bottom:16px; align-items:start; }
+.nb .nb-lbl{ font:700 14px 'Nunito',sans-serif; color:rgba(255,255,255,.74); margin:0; }
+.nb .nb-p{ margin:0; font-weight:700; font-size:16px; line-height:1.5; }
+.nb .nb-h{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:26px; line-height:1.15; margin:0; color:#fff; }
+.nb .nb-chip{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px;
+  font:800 12px 'Nunito',sans-serif; background:rgba(47,191,138,.2); color:#8ff0c6; white-space:nowrap; }
+.nb .nb-ico{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto; }
+.nb .nb-coin{ width:40px; height:40px; object-fit:contain; flex:0 0 auto; }
+.nb .nb-dark .section-title{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:21px; color:#fff; margin:0 0 6px; }
+.nb .nb-dark .empty-state{ color:rgba(255,255,255,.74); padding:1.25rem 1rem; }
+.nb .nb-dark .empty-icon{ font-size:1.8rem; opacity:.85; margin-bottom:.4rem; }
+.nb .nb-hidden{ display:none !important; }
+
+/* Knapper */
+.nb .nb-btn, .nb .nb-dark .quiz-start-btn, .nb .nb-dark .success-close, .nb .nb-dark .quiz-result-close,
+.nb .nb-dark .quiz-next-btn, .nb .nb-dark .pin-overlay-cancel{
+  box-sizing:border-box; cursor:pointer; min-height:52px; padding:0 22px; border-radius:16px; border:1px solid transparent;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center;
+  font:800 17px 'Nunito',sans-serif; transition:transform .15s; box-shadow:none; margin:0; width:auto;
+}
+.nb .nb-btn:active, .nb .nb-dark .quiz-start-btn:active{ transform:scale(.96); }
+.nb .nb-btn-primary, .nb .nb-dark .quiz-start-btn, .nb .nb-dark .success-close, .nb .nb-dark .quiz-result-close, .nb .nb-dark .quiz-next-btn{
+  background:#EF9F27; color:#2a1600; border-color:transparent;
+}
+.nb .nb-btn-ghost, .nb .nb-dark .pin-overlay-cancel{ background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.22); }
+.nb .nb-dark .quiz-next-btn{ display:none; } .nb .nb-dark .quiz-next-btn.show{ display:inline-flex; }
+
+/* Innhold som elevapp14.js lager med faste farger – pekes om */
+.nb .nb-dark [style*="background:var(--amber)"]{ color:#2a1600 !important; box-shadow:none !important; }
+.nb .nb-dark [style*="rgb(29, 158, 117)"]{ color:#8ff0c6 !important; }
+.nb .nb-dark [style*="rgb(216, 90, 48)"]{ color:#ffbfa8 !important; }
+
+/* =====================================================================
+   NETTBANKEN (#screen-customer)
+   ===================================================================== */
+.nb #screen-customer.active{
+  position:fixed; inset:0; z-index:1;
+  display:flex; flex-direction:column; gap:10px; min-height:0; height:auto;
+  max-width:none; margin:0; padding:12px 12px 0; overflow:hidden; box-sizing:border-box;
+  grid-template-columns:none; grid-template-rows:none; grid-template-areas:none;
+  background:
+    radial-gradient(620px 440px at 6% 0%, rgba(47,191,138,.38), transparent 70%),
+    radial-gradient(600px 480px at 100% 6%, rgba(83,74,183,.6), transparent 70%),
+    radial-gradient(760px 420px at 62% 112%, rgba(239,159,39,.3), transparent 70%),
+    #160d3a;
+}
+.nb .nb-main{ order:1; flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:12px; }
+
+/* Topplinje */
+.nb #screen-customer .top-bar{ background:none; padding:0; display:flex; align-items:center; justify-content:flex-start; gap:12px; flex:0 0 auto; grid-area:auto; color:#fff; }
+.nb .nb-avatar{ width:48px; height:48px; flex:0 0 auto; border-radius:50%; overflow:hidden; background:#EF9F27;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 4px rgba(239,159,39,.25); }
+.nb .nb-avatar svg{ width:100%; height:100%; display:block; }
+.nb .nb-headtxt{ display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; overflow:hidden; }
+.nb #screen-customer .top-bar-title{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:24px; line-height:1.1; color:#fff; margin:0;
+  display:flex; align-items:center; gap:10px; }
+.nb .nb-testchip{ font:800 11px 'Nunito',sans-serif; letter-spacing:.5px; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+  background:rgba(255,255,255,.12); border:1px dashed rgba(255,255,255,.4); color:#ffd28a; }
+@media (max-width:479px){ .nb .nb-testchip{ display:none; } }
+.nb .nb-sub{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nb .nb-header .nb-btn{ flex:0 0 auto; padding:0 14px; }
+.nb .nb-header .nb-btn .t{ display:none; }
+.nb .nb-logout-top{ width:52px; padding:0 !important; }
+
+/* Fanene */
+.nb #screen-customer .customer-tab-content{ flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 2px 16px 0; grid-area:auto; max-width:none; margin:0; }
+.nb #screen-customer .customer-tab-content:not(.active){ display:none; }
+.nb #screen-customer .customer-tab-content::-webkit-scrollbar{ width:8px; }
+.nb #screen-customer .customer-tab-content::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.18); border-radius:8px; }
+
+/* Meny – smal skjerm: linje nederst */
+.nb #screen-customer .bottom-nav{
+  order:2; position:relative; flex:0 0 auto; display:flex; flex-direction:row; align-items:stretch;
+  margin:0 -12px; padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px)); gap:0;
+  background:rgba(22,13,58,.94); border:none; border-top:1px solid rgba(255,255,255,.14); z-index:5; grid-area:auto;
+}
+.nb .nb-rail-bg, .nb .nb-logo, .nb .nb-bubble, .nb .nb-logout{ display:none; }
+.nb .nb-items{ display:flex; flex-direction:row; gap:2px; width:100%; min-width:0; }
+.nb #screen-customer .nav-item{
+  flex:1 1 0; min-width:0; height:58px; padding:0; margin:0; border:none; border-radius:16px; background:transparent;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center;
+  color:rgba(255,255,255,.72); opacity:1; cursor:pointer; position:relative; z-index:1; transition:none;
+}
+.nb #screen-customer .nav-item .nav-icon{ font-size:0; line-height:0; opacity:1; display:flex; }
+.nb #screen-customer .nav-item .nav-label{ font:800 12px 'Nunito',sans-serif; color:inherit; opacity:1; white-space:nowrap; }
+.nb #screen-customer .nav-item:hover{ background:transparent; }
+.nb #screen-customer .nav-item.active{ background:transparent; border:none; }
+.nb #screen-customer .nav-item.active .nav-label{ color:inherit; font-weight:800; }
+.nb #screen-customer .nav-item.nb-cur{ background:#0f7a57; color:#fff; box-shadow:0 0 16px rgba(47,191,138,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+
+/* ---------- Oversikt ---------- */
+.nb .nb-accgrid{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-bottom:16px; }
+.nb .nb-acc{
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); border-radius:24px;
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  padding:20px 22px; display:flex; flex-direction:column; gap:10px; color:#fff; min-width:0;
+}
+.nb .nb-acc.bruk{ background:rgba(239,159,39,.14); border-color:rgba(255,210,138,.35); }
+.nb .nb-acc.clickable{ cursor:pointer; }
+.nb .nb-acc.clickable:hover{ border-color:rgba(255,255,255,.3); }
+.nb .acc-label{ font:700 15px 'Nunito',sans-serif; color:rgba(255,255,255,.74); margin:0; }
+.nb .acc-val{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:48px; line-height:1; color:#fff; }
+.nb .nb-valrow{ display:flex; align-items:center; gap:12px; }
+.nb .acc-sub{ font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); display:flex; align-items:center; gap:8px; }
+.nb .acc-sub.pill{ align-self:flex-start; padding:5px 12px; border-radius:999px; font-weight:800; background:rgba(47,191,138,.2); color:#8ff0c6; }
+.nb .nb-dark .live-dot{ width:8px; height:8px; flex:0 0 auto; }
+.nb .nb-sechead{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px; }
+.nb .nb-sechead .section-title{ margin:0; }
+.nb .nb-lnk{ all:unset; cursor:pointer; font:800 15px 'Nunito',sans-serif; color:#ffd28a; padding:8px 2px; }
+
+/* Transaksjoner */
+.nb .nb-dark .transaction-item{ display:flex; align-items:center; gap:14px; padding:12px 0; margin:0; background:none; border:none;
+  border-top:1px solid rgba(255,255,255,.08); border-radius:0; }
+.nb .nb-dark .tx-icon{ width:44px; height:44px; border-radius:14px; font-size:1.25rem; }
+.nb .nb-dark .tx-icon.income{ background:rgba(47,191,138,.18); } .nb .nb-dark .tx-icon.expense{ background:rgba(255,140,110,.16); }
+.nb .nb-dark .tx-icon.play{ background:rgba(239,159,39,.18); }
+.nb .nb-dark .tx-desc{ min-width:0; }
+.nb .nb-dark .tx-name{ font-weight:800; font-size:16px; color:#fff; }
+.nb .nb-dark .tx-date{ font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); }
+.nb .nb-dark .tx-amount{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:20px; white-space:nowrap; }
+.nb .nb-dark .tx-amount.income{ color:#8ff0c6; } .nb .nb-dark .tx-amount.expense{ color:#ffbfa8; } .nb .nb-dark .tx-amount.play{ color:#ffd28a; }
+.nb #transaction-list .transaction-item:nth-child(n+7){ display:none; }
+.nb #nb-tx-list .transaction-item:first-child{ border-top:none; }
+
+/* Klassens sparemål */
+.nb .nb-dark .class-goals-card{ margin:0; border:1px solid rgba(255,255,255,.14); border-radius:24px; padding:20px 22px;
+  background:rgba(255,255,255,.07); box-shadow:inset 0 1px 0 rgba(255,255,255,.12); }
+.nb .nb-dark .class-goals-title{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:21px; color:#fff; line-height:1.15; }
+.nb .nb-dark .class-goals-sub{ font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); margin-top:4px; }
+.nb .nb-dark .chosen-goal-banner{ background:rgba(239,159,39,.16); border:1px solid rgba(255,210,138,.5); border-radius:16px; padding:12px 14px; margin-bottom:10px; }
+.nb .nb-dark .chosen-goal-banner.empty{ background:rgba(255,140,110,.14); border-color:rgba(255,170,150,.45); }
+.nb .nb-dark .chosen-goal-label{ color:rgba(255,255,255,.74) !important; font-size:11px; }
+.nb .nb-dark .chosen-goal-name{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:17px; color:#fff; }
+.nb .nb-dark .chosen-goal-edit{ background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.22); border-radius:12px; padding:8px 14px; font-size:13px; }
+.nb .nb-dark .class-goal-row, .nb .nb-dark .class-goal-row:first-child{ padding:12px 14px; margin:0 0 10px; border:1px solid rgba(255,255,255,.12); border-radius:16px; background:rgba(255,255,255,.05); }
+.nb .nb-dark .class-goal-row:last-child{ margin-bottom:0; }
+.nb .nb-dark .class-goal-row.mine{ background:rgba(239,159,39,.18); border:1px solid rgba(255,210,138,.7); padding:12px 14px; margin:0 0 10px; border-radius:16px; }
+.nb .nb-dark .class-goal-emoji{ font-size:1.4rem; }
+.nb .nb-dark .class-goal-name{ font-weight:800; font-size:16px; color:#fff; }
+.nb .nb-dark .class-goal-name.done{ color:#8ff0c6; }
+.nb .nb-dark .class-goal-bar{ height:12px; border-radius:6px; background:rgba(255,255,255,.12); border:none; }
+.nb .nb-dark .class-goal-fill{ background:#EF9F27; border-radius:6px; transition:width .6s; }
+.nb .nb-dark .class-goal-fill.done{ background:#2fbf8a; }
+.nb .nb-dark .class-goal-meta{ font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); }
+.nb .nb-dark .class-goal-meta .pct{ color:#fff; }
+.nb .nb-dark .mine-badge{ background:#EF9F27; color:#2a1600; }
+
+/* Ukas quiz (kortet på oversikten) */
+.nb .nb-dark .quiz-card{ background:rgba(83,74,183,.28); border:1px solid rgba(190,180,255,.3); border-radius:24px; margin:0; padding:20px 22px; overflow:visible; color:#fff; }
+.nb .nb-dark .quiz-card::before{ display:none; }
+.nb .nb-quizhead{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+.nb .nb-quizhead .section-title{ margin:0; }
+.nb #quiz-badge{ background:rgba(255,255,255,.14); color:#fff; padding:4px 10px; border-radius:999px; font:800 12px 'Nunito',sans-serif; }
+.nb #quiz-card-body{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.nb #quiz-card-body > div{ flex:1 1 180px; margin:0 !important; opacity:1 !important; font:700 15px 'Nunito',sans-serif !important; color:rgba(255,255,255,.74); }
+.nb #quiz-card-body .quiz-done{ display:flex; align-items:center; gap:12px; text-align:left; padding:0; }
+.nb #quiz-card-body .quiz-done > div{ margin:0; }
+.nb .nb-dark .quiz-start-btn{ flex:0 0 auto; }
+
+/* ---------- Sparing ---------- */
+.nb .nb-savecard{ padding:24px 26px; display:flex; flex-direction:column; gap:14px; }
+.nb .nb-savecard .acc-val{ font-size:60px; }
+.nb .nb-savecard .nb-coin{ width:50px; height:50px; }
+.nb .nb-row2{ display:flex; gap:10px; width:100%; } .nb .nb-row2 > *{ flex:1; }
+.nb .nb-dark .savings-chart-card{ border-radius:24px; padding:20px 22px; }
+.nb #savings-chart{ filter:invert(1) hue-rotate(180deg) brightness(1.15) saturate(1.2); }
+.nb .nb-legend{ display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:10px; font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); }
+.nb .nb-legend span{ display:inline-flex; align-items:center; gap:6px; }
+.nb .nb-legend i{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+.nb .nb-tip{ background:rgba(239,159,39,.12); border-color:rgba(255,210,138,.3); padding:22px 24px; font-size:16px; font-weight:700; line-height:1.5; }
+.nb .nb-tip strong{ color:#ffd28a; }
+.nb .nb-tip p{ margin:0 0 10px; } .nb .nb-tip p:last-child{ margin:0; }
+.nb .nb-tiles{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:14px 0; }
+.nb .nb-tile{ padding:12px; border-radius:16px; background:rgba(255,255,255,.08); }
+.nb .nb-tile.good{ background:rgba(47,191,138,.18); }
+.nb .nb-tile b{ display:block; font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:17px; color:#fff; }
+.nb .nb-tile span{ display:block; font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); margin-top:4px; }
+
+/* ---------- Merker ---------- */
+.nb .nb-dark .merke-info-box{ background:rgba(239,159,39,.12); border:1px solid rgba(255,210,138,.3); color:#fff; border-radius:16px;
+  padding:14px 16px; font-size:15px; font-weight:700; line-height:1.5; margin:0 0 16px; }
+.nb #merker-list{ display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.nb .nb-dark .merke-card{ background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); border-radius:24px; margin:0; padding:22px 24px;
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); box-shadow:inset 0 1px 0 rgba(255,255,255,.12); }
+.nb .nb-dark .merke-icon{ width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,#f2c14e,#d08a4e); display:flex; align-items:center; justify-content:center;
+  font-size:1.8rem; box-shadow:0 0 22px rgba(242,193,78,.4), inset 0 2px 0 rgba(255,255,255,.5); }
+.nb .nb-dark .merke-name{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:22px; color:#fff; }
+.nb .nb-dark .merke-desc{ font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); margin-top:3px; }
+.nb .nb-dark .merke-level-row{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:10px 14px; }
+.nb .nb-dark .merke-level-row.earned{ background:rgba(239,159,39,.16); border-color:rgba(255,210,138,.6); }
+.nb .nb-dark .merke-level-name{ font-weight:800; font-size:15px; color:#fff; }
+.nb .nb-dark .merke-level-req{ font:700 13px 'Nunito',sans-serif; color:rgba(255,255,255,.74); }
+.nb .nb-dark .merke-prog-wrap{ height:10px; border-radius:6px; background:rgba(255,255,255,.12); margin-top:6px; }
+.nb .nb-dark .merke-prog-fill{ border-radius:6px; }
+.nb .nb-dark .merke-bonus{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:16px; color:#ffd28a; }
+.nb .nb-dark .merke-earned-badge{ background:#EF9F27; color:#2a1600; font-size:12px; padding:4px 10px; border-radius:999px; }
+
+/* ---------- Kort ---------- */
+.nb #screen-customer #tab-card{ max-width:none; margin:0; }
+.nb .nb-cardwrap{ display:flex; justify-content:center; padding:6px 0; }
+.nb .nb-bankcard{ width:100%; max-width:520px; aspect-ratio:1.625; border-radius:28px; padding:26px 30px; box-sizing:border-box;
+  display:flex; flex-direction:column; justify-content:space-between; color:#fff;
+  background:linear-gradient(135deg, rgba(47,191,138,.55), rgba(83,74,183,.55)); border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 24px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.4); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); }
+.nb .nb-bc-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.nb .nb-bc-row.end{ align-items:flex-end; }
+.nb .nb-bc-brand{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:24px; letter-spacing:2px; }
+.nb .nb-bankcard .card-avatar{ width:58px; height:58px; margin:0; border-radius:50%; overflow:hidden; background:rgba(255,255,255,.85); flex:0 0 auto; }
+.nb .nb-bc-chip{ width:54px; height:40px; border-radius:9px; background:linear-gradient(135deg,#f6d58a,#c99a3a); }
+.nb .nb-bc-num{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:24px; letter-spacing:4px; }
+.nb .nb-bc-lbl{ font:700 12px 'Nunito',sans-serif; color:rgba(255,255,255,.8); }
+.nb .nb-bc-val{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px; }
+.nb #pin-display-14{ color:#fff !important; }
+.nb .nb-cardinfo{ display:flex; flex-direction:column; gap:12px; }
+
+/* =====================================================================
+   VINDUER OVER NETTBANKEN
+   ===================================================================== */
+.nb .nb-modal{ display:none; position:fixed; inset:0; z-index:300; background:rgba(10,5,30,.62);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:20px; }
+.nb .nb-modal.open{ display:flex; }
+.nb .nb-dialog{
+  position:relative; box-sizing:border-box; width:100%; max-width:440px; max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); overflow:auto;
+  background:rgba(34,22,84,.94); border:1px solid rgba(255,255,255,.22); border-radius:24px; padding:28px 30px; color:#fff;
+  box-shadow:0 30px 60px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12);
+  display:flex; flex-direction:column; gap:14px; animation:nbPop .28s cubic-bezier(.2,.9,.3,1);
+}
+.nb .nb-dialog > *{ flex-shrink:0; }
+.nb .nb-dialog.c{ align-items:center; text-align:center; }
+.nb .nb-dialog.w-tx{ max-width:640px; } .nb .nb-dialog.w-quiz{ max-width:660px; } .nb .nb-dialog.w-pin{ max-width:420px; }
+@keyframes nbPop{ from{ transform:scale(.94); opacity:0; } to{ transform:scale(1); opacity:1; } }
+.nb .nb-x{ position:absolute; top:16px; right:16px; width:48px; height:48px; padding:0; border-radius:50%; cursor:pointer;
+  background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; z-index:2; }
+.nb .nb-dialog > .nb-h{ padding-right:56px; }
+.nb .nb-dialog.c > .nb-h{ padding-right:0; }
+
+/* PIN-vinduer (bare elevens egne – kassens PIN-vindu er som før) */
+.nb .pin-overlay.nb-dark{ background:rgba(10,5,30,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); padding:20px; overflow:auto; }
+.nb .nb-dark .pin-overlay-title{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:26px; color:#fff; margin:0; }
+.nb .nb-dark .pin-overlay-amount{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:34px; color:#ffd28a; margin:0; }
+.nb .nb-dark .pin-overlay-amount:empty{ display:none; }
+.nb .nb-dark .pin-overlay-card{ background:none; padding:0; width:100%; max-width:320px; border-radius:0; }
+.nb .nb-dark .pin-overlay-dots{ gap:14px; margin:6px 0 10px; }
+.nb .nb-dark .pin-overlay-dot{ width:20px; height:20px; border:2px solid #ffd28a !important; box-sizing:border-box; transition:background .15s; }
+.nb .nb-dark .pin-overlay-dot.filled{ background:#ffd28a !important; }
+.nb .nb-dark .pin-overlay-error{ color:#ffbfa8; font-size:15px; font-weight:800; min-height:20px; margin:0; }
+.nb .nb-dark .pin-overlay-numpad{ gap:10px; width:100%; max-width:320px; }
+.nb .nb-dark .pin-overlay-btn{ height:64px; padding:0; border-radius:18px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16);
+  font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:28px; color:#fff; }
+.nb .nb-dark .pin-overlay-btn.del{ font-size:22px; color:#fff; }
+.nb .nb-dark .pin-overlay-btn.empty{ background:transparent; border:none; }
+
+/* Kjøp sendt fra kassen: kjøpet til venstre, PIN til høyre på bred skjerm */
+.nb .nb-payl, .nb .nb-payr{ display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; min-width:0; }
+@media (min-width:760px){
+  .nb .nb-dialog.w-pay{ max-width:780px; flex-direction:row; align-items:stretch; gap:28px; }
+  .nb .nb-dialog.w-pay > *{ flex:1 1 0; }
+  .nb .nb-payl{ justify-content:center; }
+}
+.nb #payreq-cart-list{ width:100%; max-height:180px; overflow-y:auto; background:rgba(255,255,255,.06); border-radius:16px; padding:8px 12px; text-align:left; box-sizing:border-box; }
+.nb #payreq-cart-list > div{ border-bottom-color:rgba(255,255,255,.08) !important; }
+.nb .nb-sumrow{ width:100%; box-sizing:border-box; display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-radius:16px;
+  background:rgba(239,159,39,.2); border:1px solid rgba(255,210,138,.5); font:800 15px 'Nunito',sans-serif; }
+.nb .nb-sumrow #payreq-total{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:26px; color:#ffd28a; }
+.nb #payreq-mode-banner{ width:100%; box-sizing:border-box; background:rgba(239,159,39,.14); border:1px dashed rgba(255,210,138,.6); border-radius:12px;
+  padding:8px 12px; font:800 13px 'Nunito',sans-serif; color:#ffd28a; text-align:center; }
+
+/* Sett inn / ta ut */
+.nb #savings-modal-amount{ width:100%; box-sizing:border-box; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2); color:#fff;
+  border-radius:20px; font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:40px; padding:12px 18px; text-align:center; outline:none; }
+.nb #savings-modal-amount::placeholder{ color:rgba(255,255,255,.4); }
+.nb #savings-modal-amount:focus{ border-color:#ffd28a; }
+.nb #savings-modal-error{ color:#ffbfa8; font-size:15px; font-weight:800; min-height:1.2rem; }
+.nb #savings-modal-confirm{ background:#EF9F27 !important; color:#2a1600 !important; }
+
+/* Hendelse */
+.nb #event-modal-emoji{ font-size:3.4rem; line-height:1; }
+.nb #event-modal-amount{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:38px; line-height:1; }
+
+/* Kvittering */
+.nb .success-overlay.nb-dark{ background:rgba(10,5,30,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); padding:20px; }
+.nb .nb-dark .success-emoji{ font-size:3.6rem; line-height:1; }
+.nb .nb-dark .success-title{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:28px; color:#fff; margin:0; }
+.nb .nb-dark .success-amount{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:36px; color:#ffd28a; margin:0; }
+.nb .nb-dark .success-amount:empty{ display:none; }
+.nb .nb-dark .success-text{ color:#fff; font-size:17px; font-weight:700; line-height:1.5; padding:0; max-width:340px; }
+.nb .nb-dark .success-close{ width:100%; margin-top:6px; }
+
+/* Velg sparemål */
+.nb .nb-dark .choose-goal-row{ background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:16px; color:#fff; }
+.nb .nb-dark .choose-goal-row.selected{ background:rgba(239,159,39,.18); border-color:rgba(255,210,138,.7); }
+.nb .nb-dark .choose-goal-name{ color:#fff; font-size:16px; }
+.nb .nb-dark .choose-goal-bar{ height:8px; border-radius:6px; background:rgba(255,255,255,.12); border:none; }
+.nb .nb-dark .choose-goal-fill{ background:#EF9F27; border-radius:6px; }
+.nb .nb-dark .choose-goal-meta{ color:rgba(255,255,255,.74); font-size:13px; }
+.nb .nb-dark .choose-goal-check{ color:#ffd28a; } .nb .nb-dark .choose-goal-check.empty{ color:rgba(255,255,255,.3); }
+.nb #choose-goal-list{ max-height:50vh; overflow-y:auto; width:100%; }
+
+/* Quiz */
+.nb .quiz-overlay.nb-dark, .nb .quiz-result-overlay.nb-dark{ background:rgba(10,5,30,.72); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  align-items:center; justify-content:center; padding:20px; }
+.nb .nb-dark .quiz-q-header{ background:none; padding:0; }
+.nb .nb-dark .quiz-q-title{ font:700 14px 'Nunito',sans-serif; color:rgba(255,255,255,.74); }
+.nb .nb-dark .quiz-q-close{ width:48px; height:48px; padding:0; border-radius:50%; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22); color:#fff; font-size:18px; cursor:pointer; }
+.nb .nb-dark .quiz-progress{ height:10px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; flex:0 0 auto; }
+.nb .nb-dark .quiz-progress-bar{ background:#EF9F27; border-radius:6px; }
+.nb .nb-dark .quiz-body{ padding:0; gap:14px; overflow:visible; }
+.nb .nb-dark .quiz-q-num{ font:700 14px 'Nunito',sans-serif; color:rgba(255,255,255,.74); text-transform:none; letter-spacing:0; }
+.nb .nb-dark .quiz-q-text{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:28px; line-height:1.25; color:#fff; }
+.nb .nb-dark .quiz-options{ gap:10px; margin:0; }
+.nb .nb-dark .quiz-opt{ padding:18px; border-radius:18px; background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.14); color:#fff;
+  font:800 19px 'Nunito',sans-serif; transition:background .25s, border-color .25s; }
+.nb .nb-dark .quiz-opt.correct{ background:rgba(47,191,138,.3); border-color:#8ff0c6; color:#fff; }
+.nb .nb-dark .quiz-opt.wrong{ background:rgba(255,140,110,.25); border-color:#ffbfa8; color:#fff; }
+.nb .nb-dark .quiz-feedback{ padding:14px 16px; border-radius:16px; font-size:16px; text-align:left; }
+.nb .nb-dark .quiz-feedback.ok{ background:rgba(47,191,138,.16); color:#8ff0c6; } .nb .nb-dark .quiz-feedback.no{ background:rgba(255,140,110,.14); color:#ffbfa8; }
+.nb .nb-dark .quiz-next-btn{ align-self:flex-end; }
+.nb .nb-dark .quiz-result-emoji{ font-size:3.6rem; margin:0; line-height:1; }
+.nb .nb-dark .quiz-result-title{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:30px; color:#fff; margin:0; }
+.nb .nb-dark .quiz-result-score{ font-family:'Nunito',sans-serif; font-weight:700; font-size:17px; color:#fff; margin:0; }
+.nb .nb-dark .quiz-result-earned{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:22px; color:#ffd28a; margin:0; padding:8px 16px; border-radius:999px; background:rgba(239,159,39,.22); }
+.nb .nb-dark .quiz-result-close{ width:100%; margin-top:6px; }
+
+/* =====================================================================
+   STARTSKJERM OG INNLOGGING (samme mørke tema)
+   ===================================================================== */
+.nb #screen-splash, .nb #screen-login{ background:none; }
+.nb #screen-splash .splash-logo{ font-family:'Fredoka','Fredoka One',sans-serif; font-weight:700; color:#ffd28a; }
+.nb #screen-splash .splash-tagline{ color:rgba(255,255,255,.8); }
+.nb #screen-splash .role-btn{ min-height:68px; padding:0 20px; border-radius:22px; font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; font-size:1.5rem;
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.22); color:#fff; box-shadow:none; }
+.nb #screen-splash .role-btn-customer{ background:#EF9F27; color:#2a1600; border-color:transparent; }
+.nb #screen-login .login-card{ background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); border-radius:24px; padding:1.5rem;
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+.nb #screen-login .pin-dot{ border:2px solid #ffd28a; width:20px; height:20px; box-sizing:border-box; }
+.nb #screen-login .pin-dot.filled{ background:#ffd28a; border-color:#ffd28a; }
+.nb #screen-login .num-btn{ background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); border-radius:18px; color:#fff; font-family:'Fredoka','Fredoka One',sans-serif; font-weight:600; }
+.nb #screen-login .num-btn:active{ background:rgba(255,255,255,.2); }
+.nb #screen-login .num-btn.delete{ color:#fff; }
+.nb #screen-login .num-btn.empty{ background:transparent; border:none; }
+.nb #screen-login .scan-hero-img{ filter:drop-shadow(0 10px 16px rgba(0,0,0,.35)); }
+
+/* =====================================================================
+   BREDERE SKJERM: flere kolonner
+   ===================================================================== */
+@media (min-width:640px){
+  .nb .nb-accgrid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .nb .acc-val{ font-size:56px; }
+  .nb .nb-cols.a{ grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); }
+  .nb .nb-cols.b{ grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+  .nb #merker-list{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+/* =====================================================================
+   LIGGENDE IPAD / PC: menysøyle til venstre med grop og boble
+   ===================================================================== */
+@media (min-width:860px) and (min-height:560px){
+  .nb #screen-customer.active{ flex-direction:row; gap:44px; padding:20px; }
+  .nb .nb-main{ order:2; gap:16px; }
+  .nb #screen-customer .bottom-nav{
+    order:1; flex:0 0 76px; width:76px; margin:0; padding:16px 0; flex-direction:column; align-items:center;
+    background:none; border:none; z-index:5;
+  }
+  .nb .nb-rail-bg{ display:block; position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .nb .nb-logo{ display:block; width:50px; height:50px; object-fit:contain; position:relative; flex:0 0 auto; }
+  .nb .nb-items{ position:relative; flex:1 1 auto; min-height:0; flex-direction:column; gap:10px; width:auto; margin-top:24px; }
+  .nb #screen-customer .nav-item{ flex:0 0 76px; width:66px; height:76px; border-radius:20px; gap:6px; color:rgba(255,255,255,.85); }
+  .nb #screen-customer .nav-item .nb-ico{ width:26px; height:26px; }
+  .nb #screen-customer .nav-item .nav-label{ font-size:12px; }
+  .nb #screen-customer .nav-item.nb-cur{ background:transparent; box-shadow:none; }
+  .nb .nb-logout{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; position:relative; z-index:1;
+    width:66px; height:64px; flex:0 0 auto; margin-top:8px; padding:0; border:none; border-radius:20px; background:transparent;
+    color:rgba(255,255,255,.74); font:800 12px 'Nunito',sans-serif; cursor:pointer; }
+  .nb .nb-bubble{ display:flex; position:absolute; left:46px; top:0; width:64px; height:64px; box-sizing:border-box; border-radius:50%;
+    background:#0f7a57; border:1px solid rgba(160,240,205,.6); box-shadow:0 0 20px rgba(47,191,138,.55), inset 0 1px 0 rgba(255,255,255,.4);
+    align-items:center; justify-content:center; color:#fff; z-index:3; pointer-events:none; will-change:transform; }
+  .nb .nb-bubble .nb-ico{ width:28px; height:28px; }
+  .nb #nb-bubble-icon{ display:flex; }
+
+  .nb #screen-customer .top-bar{ gap:14px; height:64px; flex:0 0 64px; }
+  .nb .nb-avatar{ width:58px; height:58px; }
+  .nb #screen-customer .top-bar-title{ font-size:30px; }
+  .nb .nb-header .nb-btn{ padding:0 22px; }
+  .nb .nb-header .nb-btn .t{ display:inline; }
+  .nb .nb-logout-top{ display:none !important; }
+  .nb #screen-customer .customer-tab-content{ padding:0 6px 6px 0; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .nb .nb-dialog{ animation:none; }
+  .nb .nb-dark .class-goal-fill{ transition:none; }
+}
