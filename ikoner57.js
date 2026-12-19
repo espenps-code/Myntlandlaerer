@@ -34,6 +34,7 @@
     '📲': N + 'ipad', '🏪': N + 'butikk', '👩‍🏫': N + 'elever', '👩‍🎓': N + 'elever',
     '🏫': N + 'skole', '🪜': N + 'stige', '🚀': N + 'rakett', '💪': N + 'sterk', '🐢': N + 'skilpadde',
     '😕': N + 'usikker', '😮': N + 'overrasket', '🙈': N + 'sjenert',
+    '🍕': N + 'restaurant', '👨‍🍳': N + 'kokk', '👛': N + 'lommebok',
     '📚': F + 'book', '🧮': F + 'math'
   };
   // emoji → strekikon: [tegning, fargeklasse]
@@ -82,6 +83,7 @@
     '🗂': ['<path d="M3 7.5V19h18V9.5h-9l-2-2z"/><path d="M3 7.5V5.5h6l1.5 2"/>', ''],
     '🔢': ['<path d="M9 4L7.5 20M16.5 4L15 20M4.5 9h15.5M4 15h15.5"/>', ''],
     '↔': ['<path d="M3.5 12h17M7.5 8l-4 4 4 4M16.5 8l4 4-4 4"/>', ''],
+    '↩': ['<path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>', ''],
     '📦': ['<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/>', '']
   };
 
@@ -90,11 +92,16 @@
   var RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g');
   var HOPP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, CANVAS: 1, svg: 1 };
   var LAERER = false; // true i lærerportalen (lyst tema)
+  // Områder som holdes utenfor. I elevappen 1–4 gjelder det butikk, restaurant, servitør og kjøkken
+  // med tilhørende betalingsvinduer: der skal emojiene læreren har valgt til varene vises som før.
+  var HOPP_ID = { 'screen-arbeidsplan': 1, 'screen-dag': 1,
+    'screen-cashier': 1, 'screen-restaurant': 1, 'screen-servitor': 1, 'screen-kjokken': 1,
+    'rest-sum-overlay': 1, 'cashpay-overlay': 1, 'payment-overlay': 1, 'tellebrett-overlay': 1, 'customer-payreq-overlay': 1 };
 
   function utenfor(node) {
     var el = node.nodeType === 1 ? node : node.parentNode;
     while (el && el.nodeType === 1) {
-      if (HOPP[el.nodeName] || el.id === 'screen-arbeidsplan' || el.id === 'screen-dag' ||
+      if (HOPP[el.nodeName] || HOPP_ID[el.id] ||
           (el.classList && el.classList.contains('mi-av'))) return true;
       el = el.parentNode;
     }
@@ -111,7 +118,13 @@
       img.setAttribute('aria-hidden', 'true');
       img.decoding = 'async';
       // Mangler bildet på serveren, vises emojien som før
-      img.onerror = function () { if (img.parentNode) img.parentNode.replaceChild(document.createTextNode(emoji), img); img.onerror = null; };
+      // Mangler bildet, vises emojien i stedet. Den pakkes i .mi-av, ellers ville den blitt byttet på nytt i det uendelige.
+      img.onerror = function () {
+        img.onerror = null;
+        if (!img.parentNode) return;
+        var s = document.createElement('span'); s.className = 'mi-av'; s.textContent = emoji;
+        img.parentNode.replaceChild(s, img);
+      };
       return img;
     }
     var s = STREK[emoji];
