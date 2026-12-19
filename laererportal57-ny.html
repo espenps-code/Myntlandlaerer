@@ -62,7 +62,7 @@
   // ── Multi-tenant: scope alle klasse-stier til classes/{id}/data/ ──────────
   const _params = new URLSearchParams(location.search);
   window._CLASS_ID = _params.get('class') || null;
-  const CLASS_ROOTS = new Set(['students57','transactions57','jobs','shop57','customRewards57','classGoals','hendelser','settings','budgetSettings','fundHistory','workPlans','workPlanProgress','guardianCodes','salaryLastPaid','fridaySalaryLastPaid','fridayBudgetLastPaid','interestLastPaid','wedEventsLastApplied','workspaceSettings','dayboard','teachers57','workspaces','auctions57','auctionBids57']);
+  const CLASS_ROOTS = new Set(['students57','transactions57','jobs','shop57','customRewards57','classGoals','hendelser','settings','budgetSettings','fundHistory','workPlans','workPlanProgress','guardianCodes','salaryLastPaid','fridaySalaryLastPaid','fridayBudgetLastPaid','interestLastPaid','wedEventsLastApplied','workspaceSettings','dayboard','teachers57','workspaces','auctions57','auctionBids57','invoices57','invoiceSettings']);
   function classScope(pth){
     if(!window._CLASS_ID) return pth;
     const clean = String(pth).replace(/^\/+/,'');
@@ -396,6 +396,14 @@
       if (!force) {
         const lastSnap = await get(ref(db, 'fridayBudgetLastPaid'));
         if (lastSnap.val() === today) return;
+      }
+
+      // Fakturamodus (faktura57-laerer.js): lag fakturaer i stedet for å trekke.
+      // 'auto' eller ikke satt = trekk direkte som før.
+      const fmSnap = await get(ref(db, 'invoiceSettings/mode'));
+      if (fmSnap.val() === 'efaktura' || fmSnap.val() === 'papir') {
+        if (typeof window._fakturaFredag === 'function') await window._fakturaFredag(!!force, today);
+        return;
       }
 
       const settSnap = await get(ref(db, 'budgetSettings'));
@@ -1780,8 +1788,11 @@
 
 <script defer src="laererportal57.js"></script>
 <script defer src="auksjon57-laerer.js"></script>
+<script defer src="faktura57-laerer.js"></script>
 <script defer src="tilbakemelding.js"></script>
 <script defer src="omvisning.js"></script>
+<!-- Egne ikoner i stedet for emojier (samme fil som i nettbanken) -->
+<script defer src="ikoner57.js"></script>
 
 <!-- Workspace-admin (kill switch + workspace-liste) — lagt til ${dato} -->
 <script>

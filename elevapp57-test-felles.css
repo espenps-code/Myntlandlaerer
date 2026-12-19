@@ -1,0 +1,142 @@
+/* =====================================================================
+   Myntland nettbank 5–7 – FELLES DESIGNSPRÅK («møtes på halvveien»)
+
+   Lastes ETTER elevapp57-test.css og vrir det nye nettbankdesignet mot
+   klasseportalen og arbeidsplanen, uten å endre oppsett eller logikk:
+
+   • samme verden: nettbanken er landskapet fra arbeidsplanen – om kvelden
+   • «papir og blekk»: tjukk mørk kant + hard skygge rett ned på kort,
+     knapper og ikonbrikker (som .ap2-card / .ap2-back / .ap2-fagikon)
+   • samme palett: blekk #2a1f3d, krem #fbf2d6, gull #e3a82a, grønn #7bb026
+   • Fredoka på knapper og titler, gulltittel med blekk-kant
+
+   Vil du tilbake til det rene glassdesignet: fjern lenka til denne fila
+   i bygg-elevapp57-test.js og bygg på nytt. Ingenting annet avhenger av den.
+   ===================================================================== */
+
+body.nb{
+  --f-ink:#2a1f3d; --f-ink2:#150e26; --f-cream:#fbf2d6; --f-paper:#fffaf0;
+  --f-gold:#e3a82a; --f-gold-l:#f2c34e; --f-grn:#7bb026; --f-grn-d:#5d9417; --f-red:#e64b3b;
+  --f-kant:3px solid var(--f-ink2);
+  --f-skygge:0 6px 0 rgba(12,7,24,.5);
+  --amber:#e3a82a;
+  background-color:#2a1f3d;
+  background-image:
+    /* trær i forgrunnen (samme tegnestil som arbeidsplanen) */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 170'%3E%3Crect x='52' y='128' width='16' height='40' fill='%238a5a34' stroke='%23150e26' stroke-width='5'/%3E%3Cg fill='%233f6d24' stroke='%23150e26' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M60 6l34 50H26z'/%3E%3Cpath d='M60 40l44 54H16z' fill='%23497a26'/%3E%3Cpath d='M60 78l54 56H6z' fill='%23558a2a'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 170'%3E%3Crect x='52' y='128' width='16' height='40' fill='%238a5a34' stroke='%23150e26' stroke-width='5'/%3E%3Cg fill='%233f6d24' stroke='%23150e26' stroke-width='5' stroke-linejoin='round'%3E%3Cpath d='M60 6l34 50H26z'/%3E%3Cpath d='M60 40l44 54H16z' fill='%23497a26'/%3E%3Cpath d='M60 78l54 56H6z' fill='%23558a2a'/%3E%3C/g%3E%3C/svg%3E"),
+    /* bakke og fjell */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cg fill='%23453d6b' opacity='.75'%3E%3Cpath d='M0 170L180 70l150 80 190-110 210 120 170-80 200 90 160-70 180 100v80H0z'/%3E%3C/g%3E%3Cpath d='M-20 200V160Q720 96 1460 160v40z' fill='%234f7f22' stroke='%23150e26' stroke-width='5'/%3E%3C/svg%3E"),
+    /* måneskinn øverst til høyre – der sola står i arbeidsplanen */
+    radial-gradient(260px 260px at 96% 2%, rgba(242,195,78,.42), rgba(242,195,78,0) 70%),
+    radial-gradient(620px 440px at 4% 0%, rgba(39,179,198,.20), transparent 70%),
+    linear-gradient(180deg,#1c1638 0%, #2a1f3d 46%, #2f3a55 78%, #35544e 100%);
+  background-repeat:no-repeat;
+  background-position:left -18px bottom 26px, right -14px bottom 22px, center bottom, 0 0, 0 0, 0 0;
+  background-size:92px auto, 104px auto, 100% 150px, auto, auto, auto;
+  background-attachment:fixed;
+}
+
+/* ---------- Kort: tjukk blekk-kant og hard skygge ---------- */
+.nb .nb-glass:not(.nb-sum3), .nb .card-block, .nb #screen-app .account-card, .nb .fond-card, .nb .loan-card,
+.nb .merke-card, .nb .login-card, .nb .nb-sum3 > div{
+  border:var(--f-kant); border-radius:26px;
+  box-shadow:var(--f-skygge), inset 0 0 0 1.5px rgba(251,242,214,.09);
+}
+.nb .nb-glass:not(.nb-sum3), .nb .card-block, .nb #screen-app .account-card, .nb .merke-card, .nb .login-card{
+  background-color:rgba(58,45,86,.86);
+}
+.nb #screen-app .account-card.clickable:hover{ border-color:var(--f-ink2); box-shadow:var(--f-skygge), inset 0 0 0 1.5px rgba(242,195,78,.5); }
+.nb #screen-app .account-card.clickable:active{ transform:translateY(4px); box-shadow:0 2px 0 rgba(12,7,24,.5); }
+
+/* Brukskontoen er «papiret» – samme krem og blekk som i klasseportalen */
+.nb #screen-app .account-card.bruk{ background:var(--f-paper); border-color:var(--f-ink2); color:var(--f-ink); }
+.nb #screen-app .account-card.bruk .acc-val{ color:var(--f-ink); }
+.nb #screen-app .account-card.bruk .acc-label, .nb #screen-app .account-card.bruk .acc-sub{ color:#4a3c63; }
+.nb .nb-sum3 > div.hl{ background:var(--f-paper); color:var(--f-ink); }
+.nb #screen-app .nb-sum3 > div.hl .nb-num{ color:var(--f-ink) !important; }
+.nb #screen-app .nb-sum3 > div.hl .nb-num[style*="rgb(220, 38, 38)"], .nb #screen-app .nb-sum3 > div.hl .nb-num[style*="#dc2626"]{ color:#c7372a !important; }
+.nb #screen-app .nb-sum3 > div.hl .nb-num[style*="rgb(21, 128, 61)"], .nb #screen-app .nb-sum3 > div.hl .nb-num[style*="#15803d"]{ color:#3f7d12 !important; }
+.nb .nb-sum3 > div.hl .nb-lbl{ color:#4a3c63; }
+
+/* ---------- Knapper: Fredoka, blekk-kant, trykkes «ned» ---------- */
+.nb .nb-btn, .nb .quiz-start-btn, .nb .acc-action-btn, .nb .big-btn, .nb .fond-btn, .nb .bud-period-btn,
+.nb .input-sheet-actions button, .nb .success-close, .nb .qr-close, .nb .quiz-nxt, .nb .pin-ov-cancel, .nb .big-splash-btn{
+  font-family:'Fredoka',sans-serif; font-weight:600; font-size:16px; letter-spacing:.2px;
+  border:var(--f-kant) !important; border-radius:18px; box-shadow:0 4px 0 rgba(12,7,24,.55);
+  transition:transform .1s, box-shadow .1s;
+}
+.nb .nb-btn:active, .nb .quiz-start-btn:active, .nb .acc-action-btn:active, .nb .big-btn:active, .nb .fond-btn:active,
+.nb .bud-period-btn:active, .nb .input-sheet-actions button:active, .nb .success-close:active, .nb .big-splash-btn:active{
+  transform:translateY(3px); box-shadow:0 1px 0 rgba(12,7,24,.55);
+}
+.nb .nb-btn-primary, .nb .quiz-start-btn, .nb .aab-blue, .nb .aab-teal, .nb .aab-purple, .nb .bb-teal, .nb .bb-blue, .nb .bb-coral,
+.nb .fond-btn-buy, .nb .isa-primary, .nb .success-close, .nb .qr-close, .nb .quiz-nxt, .nb .bud-period-btn.bud-period-active,
+.nb .big-splash-btn{
+  background:linear-gradient(180deg,var(--f-gold-l),var(--f-gold)); color:var(--f-ink);
+}
+.nb .nb-btn-ghost, .nb .aab-ghost, .nb .bb-ghost, .nb .fond-btn-sell, .nb .isa-ghost, .nb .pin-ov-cancel, .nb .bud-period-btn:not(.bud-period-active){
+  background:rgba(251,242,214,.13); color:var(--f-cream);
+}
+.nb .big-splash-btn{ font-size:1.5rem; border-radius:24px; }
+.nb .nb-x{ background:var(--f-paper); color:var(--f-ink); border:var(--f-kant); box-shadow:0 3px 0 rgba(12,7,24,.5); }
+.nb .nb-lnk{ font-family:'Fredoka',sans-serif; font-weight:600; font-size:15px; color:var(--f-gold-l); }
+
+/* ---------- Titler: gull med blekk-kant, som «Mine arbeidsplaner» ---------- */
+.nb #screen-app .top-bar-title, .nb .splash-logo{
+  color:var(--f-gold-l); font-weight:700; -webkit-text-stroke:5px var(--f-ink2); paint-order:stroke fill;
+  text-shadow:0 3px 0 var(--f-ink2); letter-spacing:.3px;
+}
+.nb .nb-testchip{ -webkit-text-stroke:0; text-shadow:none; background:var(--f-ink2); border:2px solid var(--f-cream);
+  color:var(--f-cream); letter-spacing:2px; font:700 10px 'Fredoka',sans-serif; padding:3px 10px; }
+.nb .nb-h, .nb .section-title, .nb .class-goals-title, .nb .nb-jobhead, .nb .fond-title{ letter-spacing:.2px; }
+.nb .nb-avatar{ background:linear-gradient(180deg,var(--f-gold-l),var(--f-gold)); color:var(--f-ink);
+  border:var(--f-kant); box-shadow:0 4px 0 rgba(12,7,24,.5); box-sizing:border-box; }
+
+/* ---------- Ikonbrikker: krem flis med blekk-kant (som fagikonene) ---------- */
+.nb .tx-icon, .nb .tx-icon.income, .nb .tx-icon.expense, .nb .bud-row-icon, .nb .job-emoji-el, body.nb .fak-ikon{
+  background:var(--f-paper); border:var(--f-kant); border-radius:14px; box-shadow:0 3px 0 rgba(12,7,24,.45);
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center; flex:0 0 auto; color:var(--f-ink);
+}
+.nb .tx-icon .mi, .nb .bud-row-icon .mi, .nb .job-emoji-el .mi, body.nb .fak-ikon .mi{ filter:none; }
+.nb .tx-icon .mi-g, .nb .bud-row-icon .mi-g, .nb .job-emoji-el .mi-g{ color:var(--f-ink); }
+
+/* ---------- Merkelapper og fremdrift ---------- */
+.nb .nb-chip, .nb #spare-sub, .nb #fond-sub{ border:2px solid var(--f-ink2); background:rgba(123,176,38,.26); color:#d6f2a4; }
+.nb .class-goal-bar{ height:14px; border-radius:9px; background:rgba(12,7,24,.45); border:2px solid var(--f-ink2); box-sizing:border-box; }
+.nb .class-goal-fill{ background:linear-gradient(180deg,var(--f-gold-l),var(--f-gold)); }
+.nb .class-goal-fill.done{ background:linear-gradient(180deg,#9bcc3c,var(--f-grn)); }
+.nb .mine-badge{ background:var(--f-gold); color:var(--f-ink); }
+.nb .info-box, .nb .warn-box, .nb .chosen-goal-banner, .nb .class-goal-row, .nb .class-goal-row.mine, .nb .nb-tile{
+  border:2px solid var(--f-ink2); box-shadow:0 3px 0 rgba(12,7,24,.35);
+}
+
+/* ---------- Tekstfelt ---------- */
+.nb #screen-app input[type="text"], .nb #screen-app input[type="number"],
+.nb #screen-shop input[type="text"], .nb .nb-modal input[type="text"], .nb .input-sheet input{
+  border:var(--f-kant) !important; background:rgba(12,7,24,.35);
+}
+
+/* ---------- Vinduer ---------- */
+.nb .nb-dialog, .nb .input-sheet{
+  background:#33284e; border:4px solid var(--f-ink2); border-radius:28px;
+  box-shadow:0 10px 0 rgba(12,7,24,.55), 0 26px 50px rgba(0,0,0,.4), inset 0 0 0 1.5px rgba(251,242,214,.1);
+}
+.nb .pin-ov-btn{ border:var(--f-kant); box-shadow:0 4px 0 rgba(12,7,24,.5); font-family:'Fredoka',sans-serif; }
+.nb .pin-ov-btn:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(12,7,24,.5); }
+.nb .pin-ov-btn.empty{ box-shadow:none; }
+
+/* ---------- Bankkortet ---------- */
+.nb .nb-bankcard{ border:4px solid var(--f-ink2); box-shadow:0 10px 0 rgba(12,7,24,.5), 0 24px 44px rgba(0,0,0,.3);
+  background:linear-gradient(135deg,#5aa9b4,#43868f 55%,#5d9417); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+/* ---------- Meny ---------- */
+@media not all and (min-width:860px) and (min-height:560px){
+  .nb #screen-app .bottom-nav{ background:rgba(21,14,38,.96); border-top:3px solid var(--f-ink2); }
+}
+.nb #screen-app .nav-item .nav-label, .nb .nb-logout{ font-family:'Fredoka',sans-serif; font-weight:600; }
+.nb #screen-app .nav-item.nb-cur{ background:var(--f-grn-d); box-shadow:0 3px 0 rgba(12,7,24,.5); }
+@media (min-width:860px) and (min-height:560px){
+  .nb #screen-app .nav-item.nb-cur{ background:transparent; box-shadow:none; }
+  .nb .nb-bubble{ background:linear-gradient(180deg,#8fc02e,var(--f-grn-d)); border:var(--f-kant); box-shadow:0 4px 0 rgba(12,7,24,.5); }
+}
