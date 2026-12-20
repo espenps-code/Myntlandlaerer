@@ -1,0 +1,136 @@
+/* =====================================================================
+   Myntland nettbank 5–7 – INFOFILMER (brukskonto, sparekonto, fond)
+   Hører til infofilm57.js. Lastes etter elevapp57-test-felles.css.
+   Alle mål inne i scenen regnes i --u = en hundredel av scenebredden
+   (settes av skriptet), så filmen ser lik ut på mobil og storskjerm.
+   ===================================================================== */
+
+/* ── Knappen på kontosidene ── */
+.nb .nb-filmbtn{
+  all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:center; gap:8px;
+  min-height:44px; padding:0 16px 0 12px; margin-top:12px; border-radius:999px;
+  font:600 15px 'Fredoka','Nunito',sans-serif; color:#150e26;
+  background:#f2c34e; border:3px solid #150e26; box-shadow:0 3px 0 rgba(12,7,24,.5);
+}
+.nb .nb-filmbtn svg{ width:22px; height:22px; flex:0 0 auto; }
+.nb .nb-filmbtn:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(12,7,24,.5); }
+.nb .nb-filmbtn:focus-visible{ outline:3px solid #fff; outline-offset:2px; }
+.nb .account-card.bruk .nb-filmbtn{ align-self:flex-start; }
+.nb .nb-note{ flex-wrap:wrap; }
+.nb .nb-note .nb-filmbtn{ margin-top:0; margin-left:auto; }
+.nb .nb-note .nb-p{ flex:1 1 260px; }
+
+/* ── Vinduet ── */
+.nb .nb-dialog.w-film{ max-width:780px; gap:12px; }
+.nb .if-prog{ display:flex; gap:6px; }
+.nb .if-prog i{ flex:1; height:8px; border-radius:99px; background:rgba(255,255,255,.2); }
+.nb .if-prog i.done{ background:#8ff0c6; }
+.nb .if-prog i.on{ background:#f2c34e; }
+
+.nb .if-stage{
+  --u:7px; position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:18px;
+  border:3px solid #150e26; box-shadow:0 5px 0 rgba(12,7,24,.5);
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.5) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 12%, rgba(255,255,255,.45) 0 1px, transparent 2px),
+    radial-gradient(circle at 92% 62%, rgba(255,255,255,.35) 0 1px, transparent 2px),
+    radial-gradient(circle at 34% 88%, rgba(255,255,255,.3) 0 1px, transparent 2px),
+    linear-gradient(165deg,#2c1a66 0%,#1b1147 60%,#150e36 100%);
+}
+@supports not (aspect-ratio:16/9){ .nb .if-stage{ height:0; padding-bottom:56.25%; } }
+
+.nb .if-cap{
+  margin:0; min-height:3.9em; font:700 17px/1.3 'Nunito',sans-serif; color:#fff; text-align:center;
+  display:flex; align-items:center; justify-content:center;
+}
+.nb .if-ctrl{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+.nb .if-ctrl .nb-btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:0 16px; }
+.nb .if-ctrl .nb-btn svg{ width:22px; height:22px; }
+.nb .if-ctrl .nb-btn:disabled{ opacity:.4; cursor:default; }
+.nb .if-ctrl .if-playbtn{ min-width:150px; }
+.nb .if-ctrl .if-snd.off{ opacity:.7; text-decoration:line-through; }
+
+/* ── Det som står i scenen ── */
+.nb .if-el{ position:absolute; transform:translate(-50%,-50%); }
+.nb img.if-el{ width:calc(var(--u) * var(--s)); height:auto; }
+.nb .if-pop{ animation:ifPop .5s cubic-bezier(.2,1.3,.4,1) both; animation-delay:var(--d); }
+@keyframes ifPop{ from{ opacity:0; transform:translate(-50%,-50%) scale(.4); } to{ opacity:1; transform:translate(-50%,-50%) scale(1); } }
+.nb .if-fade{ animation:ifFade .5s ease both; animation-delay:var(--d); }
+@keyframes ifFade{ from{ opacity:0; } to{ opacity:1; } }
+
+.nb .if-tag{
+  white-space:nowrap; padding:calc(var(--u) * .6) calc(var(--u) * 1.6); border-radius:99px;
+  font:600 max(11px, calc(var(--u) * 2.9))/1.2 'Fredoka','Nunito',sans-serif; color:#fff;
+  background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
+}
+.nb .if-tag.gold{ background:#f2c34e; color:#150e26; border:calc(var(--u) * .35) solid #150e26; }
+.nb .if-tag.mint{ background:rgba(143,240,198,.18); border-color:#8ff0c6; color:#c9f9e4; }
+.nb .if-tag.peach{ background:rgba(255,191,168,.18); border-color:#ffbfa8; color:#ffe0d4; }
+
+.nb .if-big{ white-space:nowrap; font:700 calc(var(--u) * 6.4)/1.1 'Fredoka','Nunito',sans-serif; color:#fff; }
+.nb .if-big.mint{ color:#8ff0c6; } .nb .if-big.peach{ color:#ffbfa8; } .nb .if-big.gold{ color:#f2c34e; font-size:calc(var(--u) * 12); }
+
+.nb .if-big.if-mid{ font-size:max(12px, calc(var(--u) * 4.3)); }
+
+.nb img.if-coin{
+  width:calc(var(--u) * 6); opacity:0;
+  animation:ifCoin 1.9s ease-in-out infinite; animation-delay:var(--d);
+}
+@keyframes ifCoin{
+  0%{ opacity:0; transform:translate(calc(-50% + var(--u) * var(--fx)), calc(-50% + var(--u) * var(--fy))) scale(1); }
+  15%{ opacity:1; }
+  75%{ opacity:1; }
+  100%{ opacity:0; transform:translate(-50%,-50%) scale(.5); }
+}
+
+.nb .if-link{ position:absolute; height:0; border-top:calc(var(--u) * .5) dashed #f2c34e; }
+.nb .if-arrow{ font:700 calc(var(--u) * 10)/1 'Fredoka',sans-serif; color:#f2c34e; }
+.nb .if-zzz{
+  font:700 calc(var(--u) * 4.2)/1 'Fredoka',sans-serif; color:rgba(255,255,255,.75); letter-spacing:calc(var(--u) * .8);
+  animation:ifZzz 2.6s ease-in-out infinite; animation-delay:var(--d);
+}
+@keyframes ifZzz{ 0%{ opacity:0; transform:translate(-50%,-20%); } 40%{ opacity:1; } 100%{ opacity:0; transform:translate(-30%,-140%); } }
+
+.nb .if-day{
+  width:calc(var(--u) * 10.5); padding:calc(var(--u) * 1.3) 0; text-align:center; border-radius:calc(var(--u) * 1.6);
+  font:600 calc(var(--u) * 2.9)/1 'Fredoka','Nunito',sans-serif; color:#fff;
+  background:rgba(143,240,198,.2); border:1px solid #8ff0c6;
+}
+.nb .if-day.pay{ background:#f2c34e; color:#150e26; border:calc(var(--u) * .35) solid #150e26; }
+
+.nb .if-dot{
+  width:calc(var(--u) * 8); height:calc(var(--u) * 8); border-radius:50%; box-sizing:border-box;
+  border:calc(var(--u) * .6) solid #ffbfa8; background:#ffbfa8;
+  animation:ifDot .5s ease both; animation-delay:var(--d);
+}
+@keyframes ifDot{ from{ background:transparent; transform:translate(-50%,-50%) scale(.8); } to{ background:#ffbfa8; transform:translate(-50%,-50%) scale(1); } }
+
+.nb .if-bar{
+  position:absolute; border-radius:calc(var(--u) * 1.4) calc(var(--u) * 1.4) 0 0; transform-origin:50% 100%;
+  background:linear-gradient(#8ff0c6,#4fbf93); border:calc(var(--u) * .35) solid #150e26; box-sizing:border-box;
+  animation:ifBar .7s cubic-bezier(.2,.9,.3,1) both; animation-delay:var(--d);
+}
+@keyframes ifBar{ from{ transform:scaleY(0); } to{ transform:scaleY(1); } }
+.nb .if-week{ font:600 calc(var(--u) * 2.6)/1 'Nunito',sans-serif; color:rgba(255,255,255,.8); white-space:nowrap; }
+
+.nb .if-svg{ position:absolute; inset:0; width:100%; height:100%; }
+.nb .if-line{
+  fill:none; stroke-width:1.1; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:1; stroke-dashoffset:0;
+  animation:ifDraw 2.2s ease-in-out both; animation-delay:var(--d);
+}
+@keyframes ifDraw{ from{ stroke-dashoffset:1; } to{ stroke-dashoffset:0; } }
+
+/* Pause fryser bildet */
+.nb .if-stage.paused *{ animation-play-state:paused !important; }
+
+@media (max-width:520px){
+  .nb .nb-dialog.w-film{ padding:20px 16px; }
+  .nb .if-cap{ font-size:15px; min-height:5.2em; }
+  .nb .if-ctrl .nb-btn{ padding:0 12px; }
+  .nb .if-ctrl .if-playbtn{ min-width:0; flex:1 1 100%; order:-1; }
+}
+/* Uten bevegelse: alt står ferdig tegnet, myntene som flyr er skjult */
+@media (prefers-reduced-motion:reduce){
+  .nb .if-stage *{ animation:none !important; }
+}
