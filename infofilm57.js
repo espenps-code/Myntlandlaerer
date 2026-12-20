@@ -134,14 +134,16 @@
           } },
         { t: 'Lurt triks: Sett inn tidlig i uka, og la myntene stå. Da får du rente på renta også.',
           v: function (c) {
-            var v = [100], i, h = tag('Rente på renta', 50, 10, 0, 'gold');
-            for (i = 1; i < 4; i++) v.push(v[i - 1] + Math.floor(v[i - 1] * c.rate));
-            var span = (v[3] - 100) || 1;
+            // 1000 mynter, rundet ned hver mandag slik banken i Myntland gjør. Med 100 mynter
+            // spiser avrundingen opp hele effekten (+5, +5, +5); med 1000 vokser renta uke for uke.
+            var START = 1000, v = [START], r = [0], i, h = tag('Rente på renta', 50, 10, 0, 'gold');
+            for (i = 1; i < 4; i++) { r.push(Math.floor(v[i - 1] * c.rate)); v.push(v[i - 1] + r[i]); }
+            var span = (v[3] - START) || 1;
             for (i = 0; i < 4; i++) {
-              var x = 23 + i * 18, hh = 24 + (v[i] - 100) / span * 30, dl = 0.4 + i * 0.6;
-              h += '<div class="if-bar" style="left:' + (x - 5.5) + '%;bottom:20%;width:11%;height:' + hh.toFixed(1) + '%;--d:' + dl + 's"></div>' +
-                tag(String(v[i]), x, 80 - hh - 7, dl + 0.3, 'mint') +
-                '<div class="if-el if-week" style="' + pos(x, 88, 0) + '">Uke ' + (i + 1) + '</div>';
+              var x = 23 + i * 18, hh = 22 + (v[i] - START) / span * 28, dl = 0.4 + i * 0.6;
+              h += '<div class="if-bar" style="left:' + (x - 5.5) + '%;bottom:24%;width:11%;height:' + hh.toFixed(1) + '%;--d:' + dl + 's"></div>' +
+                tag(String(v[i]), x, 76 - hh - 7, dl + 0.3, 'mint') +
+                '<div class="if-el if-week" style="' + pos(x, 87, 0) + '">' + (i ? 'Uke ' + i + '<br><b>+' + r[i] + ' i rente</b>' : 'Start') + '</div>';
             }
             return h;
           } },

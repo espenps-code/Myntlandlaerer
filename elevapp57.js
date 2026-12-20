@@ -2756,7 +2756,7 @@ async function checkAndAwardBadges(s) {
 
 // ── QUIZ ───────────────────────────────────────────────────────────────────
 const QUIZ_POOL=[
-  {q:'Hva er rente?',opts:['Penger du får gratis','En kostnad for å låne penger','Et annet ord for lønn','En type skatt'],a:1},
+  {q:'Hva er rente?',opts:['Penger læreren deler ut hver mandag','Prisen på å låne penger – du betaler den på lån og får den på sparing','Et annet ord for lønn','En type skatt'],a:1},
   {q:'Du låner 200🪙 med 10% rente. Hva betaler du tilbake totalt?',opts:['200🪙','210🪙','220🪙','190🪙'],a:2},
   {q:'Hva betyr budsjett?',opts:['En type bank','En plan for inntekter og utgifter','Penger du har i lomma','En type rente'],a:1},
   {q:'Hva er inflasjon?',opts:['At penger vokser','At priser stiger over tid','At renter synker','At lønn alltid øker'],a:1},
@@ -2786,6 +2786,8 @@ const QUIZ_POOL=[
   {q:'Hvem eller hva bestemmer fondets kursendring?',opts:['Eleven selv','Læreren','Det endrer seg automatisk hver dag','Banken'],a:2},
   {q:'Du har 400🪙 og vil ta opp maks lån (2× saldo). Hva er maks lån?',opts:['400🪙','200🪙','800🪙','600🪙'],a:2},
   {q:'Hva skjer med sparekontoen din på mandag?',opts:['Den nullstilles','Renter legges til','Den låses','Ingenting'],a:1},
+  {q:'Når får du rente?',opts:['Når du tar opp lån','Når du handler i butikken','Når du har mynter på sparekontoen','Når du betaler skatt'],a:2},
+  {q:'Når betaler du rente?',opts:['Når du setter inn på sparekontoen','Når du har lånt mynter av banken','Når du får lønn','Når du kjøper andeler i fond'],a:1},
 ];
 function getWeekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return`${d.getFullYear()}-W${String(1+Math.round(((d-w1)/86400000-3+(w1.getDay()+6)%7)/7)).padStart(2,'0')}`;}
 function getWeekQs(){
