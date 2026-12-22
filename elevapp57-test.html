@@ -123,6 +123,9 @@ window._mlApen = () => Date.now() < _utloper;
   window._mlPin = {};   // PIN eleven selv tastet ved innlogging (leses aldri fra databasen)
   window._mlSjekkPin = async (fbKey, pin) =>
     (await httpsCallable(_fn,'elevSjekkPin')({ classId: window._CLASS_ID, fbKey, pin })).data;
+  // Kjøp og betaling: serveren trekker myntene.
+  window._mlBank = async (data) =>
+    (await httpsCallable(_fn,'bank')({ ...data, classId: window._CLASS_ID })).data;
   window._mlLogin = async (fbKey, pin) => {
     await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin });
     window._mlPin[fbKey] = String(pin);
@@ -138,7 +141,7 @@ window._mlApen = () => Date.now() < _utloper;
   };
   window._mlFeil = (e) => {
     const c = String((e && e.code) || '');
-    if(/permission-denied|resource-exhausted|not-found|invalid-argument/.test(c)) return e.message;
+    if(/permission-denied|resource-exhausted|not-found|invalid-argument|failed-precondition|aborted/.test(c)) return e.message;
     return 'Får ikke kontakt. Sjekk nettet og prøv igjen.';
   };
 

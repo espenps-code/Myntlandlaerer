@@ -97,6 +97,22 @@ window._DEMO = true;
   window._mlKort = function (k) { var x = hent(B + 'students14/' + k); return x ? Promise.resolve({ firstname: x.firstname, initial: String(x.lastname || '').charAt(0) }) : Promise.reject({ code: 'functions/not-found' }); };
   window._mlLogin = function (k, pin) { var x = hent(B + 'students14/' + k); if (x && String(x.pin) === String(pin)) { x.fbKey = k; return Promise.resolve(x); } return Promise.reject({ code: 'functions/permission-denied', message: 'Feil PIN-kode.' }); };
   window._mlApen = function () { return true; };
+  window._mlBank = function (d) {
+    var sti = B + 'students14/' + d.fbKey, x = hent(sti);
+    var nei = function (m) { return Promise.reject({ code: 'functions/failed-precondition', message: m }); };
+    if (!x || String(x.pin) !== String(d.pin)) return nei('Feil PIN-kode.');
+    var varer = (d.varer || []).map(function (k) { return hent(B + 'shop57/' + k) || { name: '?', emoji: '', price: 0 }; });
+    var belop = d.op === 'butikk' ? varer.reduce(function (a, v) { return a + v.price; }, 0) : d.belop;
+    if ((x.balance || 0) < belop) return nei('Ikke nok mynter på kontoen.');
+    var lek = d.op === 'kasse' && (hent(B + 'settings') || {})[d.rest ? 'realPaymentsRest14' : 'realPayments14'] === false;
+    var saldo = lek ? x.balance : x.balance - belop;
+    var desc = d.op !== 'butikk' ? 'Betaling i kassen' : (d.kurv ? 'Kjøpt: ' : 'Kjøpte: ') + varer.map(function (v) { return (d.kurv ? v.emoji : '') + v.name; }).join(', ');
+    var linje = lek ? { type: 'play', icon: '🎮', desc: 'Lekekjøp i kassen', amount: 0, ts: Date.now(), playAmount: -belop }
+                    : { type: 'expense', icon: '🛒', desc: desc, amount: -belop, ts: Date.now() };
+    if (!lek) window._update(window._ref(window._db, 'students14/' + d.fbKey), { balance: saldo });
+    window._set(window._push(window._ref(window._db, 'transactions14/' + d.fbKey)), linje);
+    return Promise.resolve({ ok: true, saldo: saldo, belop: belop, lek: lek, linje: linje });
+  };
   window._mlFeil = function (e) { return e.message; };
   window._CLASS_ID = 'DEMO'; window._db = {}; window._fbReady = true;
   window._ref = function (d, p) { return { p: scope(p) }; };

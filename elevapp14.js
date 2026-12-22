@@ -1317,35 +1317,41 @@ function minPin(s){
 }
 window.minPin = minPin;
 
-function checkConfirmPin() {
-  const s = window._currentStudent;
-  if (String(confirmPin) === String(minPin(s))) {
-    document.getElementById('pin-overlay').classList.remove('open');
-    confirmPin = '';
-    doPayment(pendingPayAmount);
-  } else {
-    document.getElementById('pin-overlay-error').textContent = '❌ Feil PIN – prøv igjen';
-    confirmPin = ''; updateConfirmDots();
-  }
+// ── BANKEN ─────────────────────────────────────────────────────────────────
+// Serveren sjekker PIN, pris og saldo og trekker myntene. Appen viser bare svaret.
+let _bankOpptatt = false;
+async function banken(s, pin, data, feilId) {
+  if (_bankOpptatt) return null;
+  _bankOpptatt = true;
+  const felt = document.getElementById(feilId);
+  if (felt) felt.textContent = '⏳ Sjekker …';
+  try {
+    const svar = await window._mlBank({ ...data, fbKey: s.fbKey, pin: String(pin) });
+    if (felt) felt.textContent = '';
+    s.balance = svar.saldo;
+    const i = (window._allStudents || []).findIndex(x => x.fbKey === s.fbKey);
+    if (i !== -1) window._allStudents[i].balance = svar.saldo;
+    if (window._currentStudent && window._currentStudent.fbKey === s.fbKey) {
+      window._currentStudent.balance = svar.saldo;
+      document.getElementById('customer-balance').textContent = svar.saldo;
+      transactions.unshift(svar.linje);
+      renderTransactions();
+    }
+    return svar;
+  } catch (e) {
+    if (felt) felt.textContent = '❌ ' + window._mlFeil(e);
+    return null;
+  } finally { _bankOpptatt = false; }
+}
+
+async function checkConfirmPin() {
+  const s = window._currentStudent; if (!s) return;
+  const svar = await banken(s, confirmPin, { op: 'qr', belop: pendingPayAmount }, 'pin-overlay-error');
+  confirmPin = ''; updateConfirmDots();
+  if (svar) document.getElementById('pin-overlay').classList.remove('open');
 }
 
 // ── Payment & reward ───────────────────────────────────────────────────────
-async function doPayment(amount) {
-  const s = window._currentStudent;
-  if (!s) return;
-  if (s.balance < amount) { showSuccess('😕','Ikke nok mynter!','',`Du har bare ${s.balance} 🪙`); return; }
-  const newBal = s.balance - amount;
-  const tx = { type:'expense', icon:'🛒', desc:'Betaling i kassen', amount:-amount, ts:Date.now() };
-  await window._update(window._ref(window._db,'students14/'+s.fbKey), { balance: newBal });
-  window._currentStudent.balance = newBal;
-  const idxP = window._allStudents.findIndex(x=>x.fbKey===s.fbKey); if(idxP!==-1) window._allStudents[idxP].balance=newBal;
-  await saveTransaction(s.fbKey, tx);
-  document.getElementById('customer-balance').textContent = newBal;
-  transactions.unshift(tx);
-  renderTransactions();
-  playSuccessChime();
-  showSuccess('✅','Betalt!',`-${amount} 🪙`,`Ny saldo: ${newBal} mynter`);
-}
 
 // ── CUSTOMER-SIDE: incoming payment requests from cashier ─────────────────
 let _payreqUnsub      = null;   // listener cleanup
@@ -1442,54 +1448,14 @@ function payreqPinPress(val) {
 async function checkPayreqPin() {
   const s = window._currentStudent;
   if (!s || !_payreqActiveKey || !_payreqActiveData) return;
-  if (String(_payreqPin) !== String(minPin(s))) {
-    document.getElementById('payreq-error').textContent = '❌ Feil PIN – prøv igjen';
-    _payreqPin = '';
-    updatePayreqDots();
-    return;
-  }
-  // Correct PIN: approve the payment
-  const amount   = _payreqActiveData.total || 0;
-  const playOnly = (window._settings && window._settings.realPayments14 === false);
-  const reqKey   = _payreqActiveKey;
-  const fbKey    = s.fbKey;
-
-  if (!playOnly) {
-    // REAL payment – check balance
-    if ((s.balance || 0) < amount) {
-      document.getElementById('payreq-error').textContent = '😕 Ikke nok mynter på konto!';
-      _payreqPin = '';
-      updatePayreqDots();
-      // Mark request declined with reason
-      try {
-        await window._update(window._ref(window._db, 'paymentRequests14/'+fbKey+'/'+reqKey), {
-          status: 'declined',
-          declineReason: 'Eleven har ikke nok mynter på konto.'
-        });
-      } catch(e){}
-      hidePaymentRequest();
-      return;
-    }
-    // Deduct
-    const newBal = (s.balance || 0) - amount;
-    try {
-      await window._update(window._ref(window._db,'students14/'+fbKey), { balance: newBal });
-    } catch(e){}
-    window._currentStudent.balance = newBal;
-    const idxP = window._allStudents.findIndex(x=>x.fbKey===fbKey);
-    if (idxP !== -1) window._allStudents[idxP].balance = newBal;
-    const tx = { type:'expense', icon:'🛒', desc:'Betaling i kassen', amount:-amount, ts:Date.now() };
-    try { await saveTransaction(fbKey, tx); } catch(e){}
-    document.getElementById('customer-balance').textContent = newBal;
-    transactions.unshift(tx);
-    renderTransactions();
-  } else {
-    // Play-only: log a play transaction (does not affect balance)
-    const tx = { type:'play', icon:'🎮', desc:'Lekekjøp i kassen', amount:0, ts:Date.now(), playAmount:-amount };
-    try { await saveTransaction(fbKey, tx); } catch(e){}
-    transactions.unshift(tx);
-    renderTransactions();
-  }
+  const reqKey = _payreqActiveKey;
+  const fbKey  = s.fbKey;
+  const svar = await banken(s, _payreqPin, { op: 'kasse', belop: _payreqActiveData.total || 0 }, 'payreq-error');
+  _payreqPin = '';
+  updatePayreqDots();
+  if (!svar) return;
+  const playOnly = svar.lek;
+  const amount   = svar.belop;
 
   // Mark request approved
   try {
@@ -2353,60 +2319,19 @@ function cashpayPinPress(val) {
   if (_cashierPayPin.length === 4) setTimeout(checkCashpayPin, 150);
 }
 
-let _cashpaySjekker = false;
 async function checkCashpayPin() {
   const s = _cashierPayStudent;
-  if (!s || _cashpaySjekker) return;
-  // Kunden er en annen enn den innloggede, så serveren må sjekke PIN-en.
-  let pinFeil = '';
-  if (window._mlSjekkPin) {
-    _cashpaySjekker = true;
-    document.getElementById('cashpay-error').textContent = '⏳ Sjekker …';
-    try { await window._mlSjekkPin(s.fbKey, _cashierPayPin); }
-    catch (e) { pinFeil = '❌ ' + window._mlFeil(e); }
-    _cashpaySjekker = false;
-    if (_cashierPayStudent !== s) return;   // betalingen ble avbrutt i mellomtiden
-    document.getElementById('cashpay-error').textContent = '';
-  } else if (String(_cashierPayPin) !== String(s.pin)) {
-    pinFeil = '❌ Feil PIN – prøv igjen';
-  }
-  if (pinFeil) {
-    document.getElementById('cashpay-error').textContent = pinFeil;
-    _cashierPayPin = '';
-    updateCashpayDots();
-    playErrorBeep();
-    return;
-  }
+  if (!s || _bankOpptatt) return;
+  const svar = await banken(s, _cashierPayPin, { op: 'kasse', belop: _cashierPayTotal || 0, rest: !!window._restPayingKey }, 'cashpay-error');
+  if (_cashierPayStudent !== s) return;   // betalingen ble avbrutt i mellomtiden
+  _cashierPayPin = '';
+  updateCashpayDots();
+  if (!svar) { playErrorBeep(); return; }
 
-  const amount   = _cashierPayTotal || 0;
-  const playOnly = cashpayIsPlayOnly();
+  const amount   = svar.belop;
+  const playOnly = svar.lek;
   const fbKey    = s.fbKey;
-  let newBal     = null;
-
-  if (!playOnly) {
-    // REAL payment – check balance
-    if ((s.balance || 0) < amount) {
-      document.getElementById('cashpay-error').textContent = '😕 Eleven har ikke nok mynter på konto!';
-      _cashierPayPin = '';
-      updateCashpayDots();
-      playErrorBeep();
-      return;
-    }
-    // Deduct from student's balance
-    newBal = (s.balance || 0) - amount;
-    try {
-      await window._update(window._ref(window._db,'students14/'+fbKey), { balance: newBal });
-    } catch(e){}
-    // Update local cache so the student sees the new balance next time they log in
-    const idxP = (window._allStudents || []).findIndex(x => x.fbKey === fbKey);
-    if (idxP !== -1) window._allStudents[idxP].balance = newBal;
-    const tx = { type:'expense', icon:'🛒', desc:'Betaling i kassen', amount:-amount, ts:Date.now() };
-    try { await saveTransaction(fbKey, tx); } catch(e){}
-  } else {
-    // Play-only: log a play transaction (does not affect balance)
-    const tx = { type:'play', icon:'🎮', desc:'Lekekjøp i kassen', amount:0, ts:Date.now(), playAmount:-amount };
-    try { await saveTransaction(fbKey, tx); } catch(e){}
-  }
+  const newBal   = playOnly ? null : svar.saldo;
 
   // Success – close PIN overlay, clear cart, show confirmation
   const studentName  = s.firstName || s.name || 'Elev';

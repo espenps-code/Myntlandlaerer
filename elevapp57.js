@@ -2102,9 +2102,38 @@ function minPin(s){
 }
 window.minPin = minPin;
 
-function checkPin(){
-  if(String(confirmPin)===String(minPin(window._currentStudent))){document.getElementById('pin-overlay').classList.remove('open');confirmPin='';doPayment(pendingPayAmount);}
-  else{document.getElementById('pin-overlay-error').textContent='❌ Feil PIN';confirmPin='';for(let i=0;i<4;i++)document.getElementById('pdot-'+i).classList.remove('filled');}
+// ── BANKEN ─────────────────────────────────────────────────────────────────
+// Serveren sjekker PIN, pris og saldo og trekker myntene. Appen viser bare svaret.
+let _bankOpptatt = false;
+async function banken(s, pin, data, feilId) {
+  if (_bankOpptatt) return null;
+  _bankOpptatt = true;
+  const felt = document.getElementById(feilId);
+  if (felt) felt.textContent = '⏳ Sjekker …';
+  try {
+    const svar = await window._mlBank({ ...data, fbKey: s.fbKey, pin: String(pin) });
+    if (felt) felt.textContent = '';
+    s.balance = svar.saldo;
+    patchStudent(s.fbKey, { balance: svar.saldo });
+    if (window._currentStudent && window._currentStudent.fbKey === s.fbKey) {
+      window._currentStudent.balance = svar.saldo;
+      transactions.unshift(svar.linje);
+      refreshAllDisplays(); renderTransactions();
+    }
+    return svar;
+  } catch (e) {
+    if (felt) felt.textContent = '❌ ' + window._mlFeil(e);
+    return null;
+  } finally { _bankOpptatt = false; }
+}
+
+async function checkPin(){
+  const pin=confirmPin, s=window._currentStudent;if(!s)return;
+  const svar=await banken(s,pin,{op:'qr',belop:pendingPayAmount},'pin-overlay-error');
+  confirmPin='';for(let i=0;i<4;i++)document.getElementById('pdot-'+i).classList.remove('filled');
+  if(!svar)return;
+  document.getElementById('pin-overlay').classList.remove('open');
+  showSuccess('✅','Betalt!',`-${svar.belop} 🪙`,`Saldo: ${svar.saldo}🪙`);
 }
 
 // ── REGISTRERT QR (belønning / hendelse / oppdrag) ─────────────────────────
@@ -2181,17 +2210,6 @@ async function claimLeselodd(id){
 }
 
 // ── PAYMENTS & REWARDS ─────────────────────────────────────────────────────
-async function doPayment(amount){
-  const s=window._currentStudent;if(!s)return;
-  if((s.balance||0)<amount){showSuccess('😕','Ikke nok mynter!','',`Saldo: ${s.balance||0}🪙`);return;}
-  const newBal=(s.balance||0)-amount;
-  await window._update(fbRef('students57/'+s.fbKey),{balance:newBal});
-  patchStudent(s.fbKey,{balance:newBal});
-  const tx={type:'expense',icon:'🛒',desc:'Betaling i kassen',amount:-amount,ts:Date.now()};
-  await saveTx(s.fbKey,'expense','🛒','Betaling i kassen',-amount);
-  transactions.unshift(tx);refreshAllDisplays();renderTransactions();
-  showSuccess('✅','Betalt!',`-${amount} 🪙`,`Saldo: ${newBal}🪙`);
-}
 async function doReward(amount,desc,rid){
   const s=window._currentStudent;if(!s)return;
   if(rid){ if(s.rewardsClaimed && s.rewardsClaimed[rid]){ showSuccess('🔁','Allerede skannet','','Du har allerede fått denne belønningen'); return; } s.rewardsClaimed=s.rewardsClaimed||{}; s.rewardsClaimed[rid]=Date.now(); }
@@ -2423,40 +2441,24 @@ function cartPinPress(v) {
 }
 
 async function checkCartPin() {
-  if (!_shopStudent) return;
-  if (String(_cartPin) !== String(minPin(_shopStudent))) {
-    document.getElementById('cart-pin-error').textContent = '❌ Feil PIN – prøv igjen';
-    _cartPin = '';
-    for (let i=0;i<4;i++) { const d=document.getElementById('cart-pdot-'+i); if(d) d.classList.remove('filled'); }
-    return;
-  }
-  // Pay!
-  const total = _shopCart.reduce((a,x) => a+x.price, 0);
-  if ((_shopStudent.balance||0) < total) {
-    document.getElementById('cart-pin-error').textContent = `❌ Ikke nok mynter (trenger 🪙 ${total})`;
-    _cartPin = '';
-    return;
-  }
+  if (!_shopStudent || !_shopCart.length) return;
+  const elev = _shopStudent;
+  const svar = await banken(elev, _cartPin, { op: 'butikk', kurv: true, varer: _shopCart.map(x => x.fbKey) }, 'cart-pin-error');
+  _cartPin = '';
+  for (let i=0;i<4;i++) { const d=document.getElementById('cart-pdot-'+i); if(d) d.classList.remove('filled'); }
+  if (!svar) return;
   closeShopCart();
-  const newBal = (_shopStudent.balance||0) - total;
-  await window._update(fbRef('students57/'+_shopStudent.fbKey), { balance: newBal });
-  patchStudent(_shopStudent.fbKey, { balance: newBal });
-  _shopStudent.balance = newBal;
-  // Log transaction
-  const itemNames = _shopCart.map(x=>x.emoji+x.name).join(', ');
-  await window._set(window._push(fbRef('transactions57/'+_shopStudent.fbKey)), {
-    type: 'expense', icon: '🛒', desc: `Kjøpt: ${itemNames}`, amount: -total, ts: Date.now()
-  });
+  _shopStudent = elev;
+  _shopStudent.balance = svar.saldo;
   _shopCart = [];
   updateShopBalance();
   renderShopLogged();
   // Show success
   const badge = document.getElementById('shop-student-badge');
-  if (badge) badge.textContent = _shopStudent.firstname + ' · 🪙' + newBal;
+  if (badge) badge.textContent = _shopStudent.firstname + ' · 🪙' + svar.saldo;
   // Brief success flash
   const bar = document.getElementById('shop-cart-bar');
   if (bar) { bar.style.background='var(--teal)'; setTimeout(()=>{bar.style.background='var(--teal-dark)';}, 1500); }
-  _cartPin = '';
 }
 
 // ── QUIZ MONDAY RESET ─────────────────────────────────────────────────────
@@ -2585,6 +2587,10 @@ let _buyPin = '';
 
 function initPurchase(fbKey, name, price, emoji) {
   const s = window._currentStudent; if (!s) return;
+  // Gamle QR-ark kan ha gammel pris: vis det butikken koster nå (det er det serveren trekker).
+  const vare = (window._shop57 || []).find(x => x.fbKey === fbKey);
+  if (!vare) { showSuccess('❌', 'Varen finnes ikke', '', 'Den er fjernet fra butikken'); return; }
+  name = vare.name; price = Number(vare.price) || 0; emoji = vare.emoji || emoji;
   if ((s.balance||0) < price) {
     showSuccess('😕', 'Ikke nok mynter!', `Saldo: ${s.balance||0} 🪙`, `Trenger ${price} 🪙`);
     return;
@@ -2613,23 +2619,15 @@ function cancelPurchase() {
 
 async function confirmPurchase() {
   const s = window._currentStudent;
-  if (String(_buyPin) !== String(minPin(s))) {
-    document.getElementById('purchase-pin-error').textContent = '❌ Feil PIN – prøv igjen';
-    _buyPin = '';
-    for (let i=0;i<4;i++) document.getElementById('bpdot-'+i).classList.remove('filled');
-    return;
-  }
-  const p = _pendingPurchase; if (!p) return;
+  const p = _pendingPurchase; if (!s || !p) return;
+  const svar = await banken(s, _buyPin, { op: 'butikk', varer: [p.fbKey] }, 'purchase-pin-error');
+  _buyPin = '';
+  for (let i=0;i<4;i++) document.getElementById('bpdot-'+i).classList.remove('filled');
+  if (!svar) return;
   document.getElementById('purchase-pin-overlay').classList.remove('open');
-  const newBal = (s.balance||0) - p.price;
-  await window._update(fbRef('students57/'+s.fbKey), { balance: newBal });
-  patchStudent(s.fbKey, { balance: newBal });
-  const tx = { type:'expense', icon:'🛒', desc:`Kjøpte: ${p.name}`, amount: -p.price, ts: Date.now() };
-  await saveTx(s.fbKey, 'expense', '🛒', `Kjøpte: ${p.name}`, -p.price);
-  transactions.unshift(tx);
-  refreshAllDisplays(); renderTransactions(); renderShop57();
-  showSuccess('✅', 'Kjøpt!', `-${p.price} 🪙`, `${p.emoji} ${p.name} er ditt!`);
-  _pendingPurchase = null; _buyPin = '';
+  renderShop57();
+  showSuccess('✅', 'Kjøpt!', `-${svar.belop} 🪙`, `${p.emoji} ${p.name} er ditt!`);
+  _pendingPurchase = null;
 }
 
 // ── MERKER (BADGES) ────────────────────────────────────────────────────────
