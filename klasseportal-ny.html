@@ -4145,7 +4145,7 @@ window.__resources = {"mascotBlue": "data:image/png;base64,iVBORw0KGgoAAAANSUhEU
     const cid = window._CLASS_ID;
     if (!cid || window._NO_CLASS) { return null; }
     const user = await new Promise(res => onAuthStateChanged(auth, u => res(u)));
-    if (!user) { location.replace('konto.html'); return null; }
+    if (!user || user.isAnonymous) { location.replace('konto.html'); return null; }
     let meta = {};
     try { const cs = await get(_ref0(db, 'classes/' + cid)); meta = cs.val() || {}; } catch(e){}
     const lk = { classId: cid, workspaceId: cid, trinn: meta.trinn || '57',
@@ -4310,7 +4310,7 @@ window.__resources = {"mascotBlue": "data:image/png;base64,iVBORw0KGgoAAAANSUhEU
     cBody.innerHTML = '<div class="c-loading">Henter klassene dine …</div>';
     try {
       const user = auth.currentUser || await new Promise(res => onAuthStateChanged(auth, u => res(u)));
-      if (!user){ location.replace('konto.html'); return; }
+      if (!user || user.isAnonymous){ location.replace('konto.html'); return; }
       const ms  = await get(_ref0(db, 'users/' + user.uid + '/memberships'));
       const ids = Object.keys(ms.val() || {});
       const list = [];

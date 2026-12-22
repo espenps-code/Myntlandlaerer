@@ -284,18 +284,18 @@
   <div class="modal-box mb-invite">
     <div class="inv-icon">🤝</div>
     <h2>Invitasjonslenka er klar!</h2>
-    <p class="mtext">Del lenka med læreren du vil ha inn i <strong id="minv-class">klassen</strong>.</p>
+    <p class="mtext">Del lenka med lærerne du vil ha inn i <strong id="minv-class">klassen</strong>.</p>
     <div class="inv-linkbox">
       <code id="minv-link"></code>
       <button class="inv-copy" id="minv-copy" onclick="copyInviteLink(this)">Kopier</button>
     </div>
     <p class="inv-ok" id="minv-copied">✓ Lenka er kopiert til utklippstavla</p>
     <ul class="inv-steps">
-      <li><span>1</span> Send lenka på e-post, Teams eller melding</li>
-      <li><span>2</span> Læreren åpner lenka og logger inn — eller lager en konto</li>
-      <li><span>3</span> Klassen dukker opp på «Min side» hos læreren</li>
+      <li><span>1</span> Send lenka på e-post, Teams eller melding — gjerne til flere</li>
+      <li><span>2</span> Hver lærer åpner lenka og logger inn — eller lager en konto</li>
+      <li><span>3</span> Klassen dukker opp på «Min side» hos hver av dem</li>
     </ul>
-    <p class="inv-warn">⏳ Lenka varer i <strong>7 dager</strong>. Alle som har lenka kan bli lærer i klassen — så ikke del den offentlig.</p>
+    <p class="inv-warn">⏳ Lenka varer i <strong>7 dager</strong> og kan brukes av inntil <strong>5 lærere</strong>. Alle som har lenka kan bli lærer i klassen — så ikke del den offentlig.</p>
     <div class="modal-actions">
       <button class="btn btn-primary" onclick="closeInviteModal()">Ferdig</button>
     </div>
@@ -336,6 +336,9 @@
   ]);
   const auth = getAuth(app);
   const db = getDatabase(app);
+  // En anonym bruker (elev/foresatt) er ikke en lærer. Uten denne sjekken viste sida
+  // «Ingen klasser ennå» når elevappen hadde vært åpen i samme nettleser.
+  const laerer = () => (auth.currentUser && !auth.currentUser.isAnonymous) ? auth.currentUser : null;
   const functions = getFunctions(app, 'europe-west1');
 
   function randomCode(len){
@@ -526,13 +529,15 @@
     finally{ btnC.textContent='Slett klasse'; }
   };
 
+  const INVITE_MAX_USES=5;   // hvor mange laerere en invitasjonslenke kan brukes av
+
   window.inviteTeacher=async function(classId, btn){
     let name='klassen';
     try{ const t=btn.closest('.class-card').querySelector('.cname').textContent.trim(); name=t.replace(/\s*(Eier|Lærer)\s*$/,'').trim()||'klassen'; }catch(e){}
     try{
       const token=randomCode(14);
       const uid=auth.currentUser.uid;
-      await set(ref(db,'invites/'+token), { classId, className:name, role:'teacher', createdBy:uid, createdAt:Date.now(), expiresAt:Date.now()+7*24*60*60*1000, used:false });
+      await set(ref(db,'invites/'+token), { classId, className:name, role:'teacher', createdBy:uid, createdAt:Date.now(), expiresAt:Date.now()+7*24*60*60*1000, maxUses:INVITE_MAX_USES, uses:0 });
       const link='https://myntland.no/konto.html?invite='+token;
       let copied=false;
       try{ await navigator.clipboard.writeText(link); copied=true; }catch(e){}
@@ -560,8 +565,16 @@
     try{
       const accept=httpsCallable(functions,'acceptInvite');
       const res=await accept({ token });
-      const cn=(res && res.data && res.data.className) || 'klassen';
-      alert('Du er nå lærer i «'+cn+'»! 🎉 Klassen ligger nå i lista di.');
+      const d=(res && res.data) || {};
+      const cn=d.className || 'klassen';
+      if(d.already){
+        alert('Du er allerede lærer i «'+cn+'». Klassen ligger i lista di.');
+      }else{
+        const left=(typeof d.usesLeft==='number')
+          ? (d.usesLeft>0 ? ' Lenka kan brukes av '+d.usesLeft+' lærer'+(d.usesLeft===1?'':'e')+' til.' : ' Lenka er nå brukt opp.')
+          : '';
+        alert('Du er nå lærer i «'+cn+'»! 🎉 Klassen ligger nå i lista di.'+left);
+      }
     }catch(e){
       alert('Kunne ikke godta invitasjonen: '+((e && e.message) || e));
     }
@@ -712,7 +725,7 @@
         stopWatching();
         const wait=Math.min(30000, 2000*Math.pow(2,_retries++));
         _retryTimer=setTimeout(async ()=>{
-          const u=auth.currentUser; if(!u) return;
+          const u=laerer(); if(!u) return;
           try{ await u.getIdToken(true); }catch(e){}
           watchClasses(u.uid);
           refreshClasses();
@@ -723,7 +736,7 @@
   // Engangs oppfriskning — brukes når sida blir synlig igjen eller nettet er
   // tilbake. Rører ikke lytteren, så vi kan ikke miste den underveis.
   async function refreshClasses(){
-    const u=auth.currentUser; if(!u || _refreshing) return;
+    const u=laerer(); if(!u || _refreshing) return;
     _refreshing=true;
     try{
       watchClasses(u.uid);
@@ -753,7 +766,7 @@
   };
 
   function renderClasses(){
-    const u=auth.currentUser; if(!u) return;
+    const u=laerer(); if(!u) return;
     window.__watchUid=u.uid;
     armLoadTimeout();
     watchClasses(u.uid);
@@ -762,7 +775,7 @@
 
   onAuthStateChanged(auth, async user=>{
     const inviteToken = new URLSearchParams(location.search).get('invite');
-    if(user){
+    if(user && !user.isAnonymous){
       document.getElementById('view-auth').classList.add('hide');
       document.getElementById('view-app').classList.remove('hide');
       document.getElementById('who').textContent=user.displayName||user.email;

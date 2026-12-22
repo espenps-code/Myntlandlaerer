@@ -1290,178 +1290,39 @@ function patchStudent(fbKey, fields) {
   if (window._currentStudent?.fbKey === fbKey) Object.assign(window._currentStudent, fields);
 }
 
-async function doTransfer(type, amt) {
-  // ALWAYS read fresh from window._currentStudent at execution time
+// Serveren regner ut og flytter myntene (functions/index.js → bank). Appen viser bare svaret.
+let _egenBusy = false;
+async function egenBank(data) {
   const s = window._currentStudent;
-  if (!s) return;
-  const fbKey = s.fbKey;
+  if (!s || _egenBusy) return null;
+  _egenBusy = true;
+  try {
+    const svar = await window._mlBank({ ...data, fbKey: s.fbKey });
+    patchStudent(s.fbKey, svar.felt);
+    transactions.unshift(svar.linje);
+    refreshAllDisplays(); renderTransactions();
+    return svar;
+  } catch (e) {
+    alert(window._mlFeil(e));
+    return null;
+  } finally { _egenBusy = false; }
+}
 
-  // Sperre: flytting AV brukskonto når brukskonto er negativ (gjeld må gjøres opp først)
-  const movingOutOfBalance = (type === 'bruk-til-spare' || type === 'bruk-til-fond-low' || type === 'bruk-til-fond-high');
-  if (movingOutOfBalance && (s.balance||0) < 0) {
-    alert('🚫 Brukskontoen din er negativ (du har gjeld). Du kan ikke flytte penger ut før gjelden er gjort opp.');
-    return;
-  }
-
+async function doTransfer(type, amt) {
+  const svar = await egenBank({ op: 'overfor', type, belop: amt });
+  if (!svar) return;
+  const s = window._currentStudent;
   if (type === 'bruk-til-spare') {
-    if (amt > (s.balance||0)) { alert('Ikke nok på brukskonto.'); return; }
-    // Nytt innskudd legges i pending (får dagsrente til neste mandag)
-    const curLocked = getLocked57(s);
-    const curPending = normPending57(s.savingsPending);
-    const newPending = [...curPending, { amount: amt, ts: Date.now() }];
-    const upd = {
-      balance: (s.balance||0)-amt,
-      savings: (s.savings||0)+amt,
-      savingsLocked: curLocked,
-      savingsPending: newPending
-    };
-    await window._update(fbRef('students57/'+fbKey), upd);
-    patchStudent(fbKey, upd);
-    await saveTx(fbKey,'expense','💰','Overført til sparekonto',-amt);
-    transactions.unshift({type:'income',icon:'💰',desc:'Inn på sparekonto',amount:amt,ts:Date.now()});
-    refreshAllDisplays(); renderTransactions();
-    showSuccess('💰','Overført!',`+${amt} 🪙 sparekonto`,`Brukskonto: ${window._currentStudent.balance}🪙`);
-
+    showSuccess('💰','Overført!',`+${amt} 🪙 sparekonto`,`Brukskonto: ${s.balance}🪙`);
   } else if (type === 'spare-til-bruk') {
-    if (amt > (s.savings||0)) { alert('Ikke nok på sparekonto.'); return; }
-    const usedW = s.withdrawalsThisWeek||0;
-    if (usedW >= getMaxW()) { alert(`Maks ${getMaxW()} uttak per uke. Prøv igjen neste uke.`); return; }
-    // Uttak: LIFO fra pending først (nyeste innskudd har minst rente å miste),
-    // så fra låst saldo hvis nødvendig.
-    let remaining = amt;
-    let curPending = normPending57(s.savingsPending);
-    curPending.sort((a,b) => (b.ts||0) - (a.ts||0));
-    while (remaining > 0 && curPending.length) {
-      const top = curPending[0];
-      if ((top.amount||0) <= remaining) {
-        remaining -= (top.amount||0);
-        curPending.shift();
-      } else {
-        top.amount -= remaining;
-        remaining = 0;
-      }
-    }
-    let curLocked = getLocked57(s);
-    if (remaining > 0) {
-      curLocked = Math.max(0, curLocked - remaining);
-    }
-    const upd = {
-      balance: (s.balance||0)+amt,
-      savings: (s.savings||0)-amt,
-      savingsLocked: curLocked,
-      savingsPending: curPending,
-      withdrawalsThisWeek: usedW+1
-    };
-    await window._update(fbRef('students57/'+fbKey), upd);
-    patchStudent(fbKey, upd);
-    await saveTx(fbKey,'income','💰','Uttak fra sparekonto',amt);
-    transactions.unshift({type:'income',icon:'💰',desc:'Uttak fra sparekonto',amount:amt,ts:Date.now()});
-    refreshAllDisplays(); renderTransactions();
-    showSuccess('💰','Tatt ut!',`+${amt} 🪙 brukskonto`,`Sparekonto: ${window._currentStudent.savings}🪙`);
-
-  } else if (type === 'bruk-til-fond-low') {
-    if (amt > (s.balance||0)) { alert('Ikke nok på brukskonto.'); return; }
-    const days_ld = Object.keys(window._fundHistory||{}).sort();
-    const curRate_ld = days_ld.length ? (window._fundHistory[days_ld[days_ld.length-1]]?.low||100) : 100;
-    // Kjøp andeler: andeler = beløp / kurs
-    const newUnits = getUnitsFromAmt(amt, curRate_ld);
-    const upd = {
-      balance: (s.balance||0) - amt,
-      fund_low_units:    roundUnits((s.fund_low_units||0) + newUnits),
-      fund_low_invested: (s.fund_low_invested||0) + amt
-    };
-    await window._update(fbRef('students57/'+fbKey), upd);
-    patchStudent(fbKey, upd);
-    await saveTx(fbKey,'expense','📊',`Kjøpte ${newUnits.toFixed(2)} andeler lav risiko @ 🪙${curRate_ld.toFixed(2)}`,-amt);
-    transactions.unshift({type:'expense',icon:'📊',desc:`Kjøpte ${newUnits.toFixed(2)} andeler lav fond`,amount:-amt,ts:Date.now()});
-    refreshAllDisplays(); renderTransactions(); renderFond();
-    showSuccess('📊','Investert!',`${newUnits.toFixed(2)} andeler`,`Kurs: 🪙 ${curRate_ld.toFixed(2)} · Kostnad: 🪙 ${amt}`);
-
-  } else if (type === 'fond-low-til-bruk') {
-    const days_lw = Object.keys(window._fundHistory||{}).sort();
-    const curRate_lw = days_lw.length ? (window._fundHistory[days_lw[days_lw.length-1]]?.low||100) : 100;
-    const totalUnits_lw = s.fund_low_units || 0;
-    const totalValue_lw = getFondValue(totalUnits_lw, curRate_lw);
-    if (totalUnits_lw <= 0) { alert('Du har ingen andeler i fond lav risiko.'); return; }
-    if (amt > totalValue_lw) { alert(`Markedsverdi er 🪙 ${totalValue_lw}. Kan ikke ta ut mer.`); return; }
-    // Selg proporsjonalt med andeler
-    const ratio_lw     = amt / totalValue_lw;
-    const unitsSold_lw = roundUnits(totalUnits_lw * ratio_lw);
-    const invested_lw  = s.fund_low_invested || 0;
-    const costBasis_lw = Math.round(invested_lw * ratio_lw); // andel av opprinnelig kostnad
-    const gain_lw      = Math.max(0, amt - costBasis_lw);
-    const taxAmt_lw    = Math.round(gain_lw * getFundTax());
-    const net_lw       = amt - taxAmt_lw;
-    const upd = {
-      balance:                (s.balance||0) + net_lw,
-      fund_low_units:         Math.max(0, roundUnits(totalUnits_lw - unitsSold_lw)),
-      fund_low_invested:      Math.max(0, invested_lw - costBasis_lw),
-      badgeTaxContributed:    (s.badgeTaxContributed||0) + taxAmt_lw
-    };
-    await window._update(fbRef('students57/'+fbKey), upd);
-    patchStudent(fbKey, upd);
-    await saveTx(fbKey,'income','📊',`Solgte ${unitsSold_lw.toFixed(2)} andeler lav fond (${taxAmt_lw}🪙 skatt)`,net_lw);
-    transactions.unshift({type:'income',icon:'📊',desc:`Solgte ${unitsSold_lw.toFixed(2)} andeler lav fond`,amount:net_lw,ts:Date.now()});
-    // Track realized gain for Sparemester badge
-    if (gain_lw > 0) {
-      const newSpare = (window._currentStudent?.badgeSavingsEarned||0) + gain_lw;
-      await window._update(fbRef('students57/'+fbKey), {badgeSavingsEarned: newSpare});
-      patchStudent(fbKey, {badgeSavingsEarned: newSpare});
-    }
-    refreshAllDisplays(); renderTransactions(); renderFond();
-    showSuccess('📊','Solgt!',`+${net_lw} 🪙`,`Solgte ${unitsSold_lw.toFixed(2)} andeler · Fondskatt: ${taxAmt_lw}🪙`);
-    await checkAndAwardBadges(window._currentStudent);
-
-  } else if (type === 'bruk-til-fond-high') {
-    if (amt > (s.balance||0)) { alert('Ikke nok på brukskonto.'); return; }
-    const days_hd = Object.keys(window._fundHistory||{}).sort();
-    const curRate_hd = days_hd.length ? (window._fundHistory[days_hd[days_hd.length-1]]?.high||100) : 100;
-    const newUnitsH = getUnitsFromAmt(amt, curRate_hd);
-    const upd = {
-      balance: (s.balance||0) - amt,
-      fund_high_units:    roundUnits((s.fund_high_units||0) + newUnitsH),
-      fund_high_invested: (s.fund_high_invested||0) + amt
-    };
-    await window._update(fbRef('students57/'+fbKey), upd);
-    patchStudent(fbKey, upd);
-    await saveTx(fbKey,'expense','📊',`Kjøpte ${newUnitsH.toFixed(2)} andeler høy risiko @ 🪙${curRate_hd.toFixed(2)}`,-amt);
-    transactions.unshift({type:'expense',icon:'📊',desc:`Kjøpte ${newUnitsH.toFixed(2)} andeler høy fond`,amount:-amt,ts:Date.now()});
-    refreshAllDisplays(); renderTransactions(); renderFond();
-    showSuccess('📊','Investert!',`${newUnitsH.toFixed(2)} andeler`,`Kurs: 🪙 ${curRate_hd.toFixed(2)} · Kostnad: 🪙 ${amt}`);
-
-  } else if (type === 'fond-high-til-bruk') {
-    const days_hw = Object.keys(window._fundHistory||{}).sort();
-    const curRate_hw = days_hw.length ? (window._fundHistory[days_hw[days_hw.length-1]]?.high||100) : 100;
-    const totalUnits_hw = s.fund_high_units || 0;
-    const totalValue_hw = getFondValue(totalUnits_hw, curRate_hw);
-    if (totalUnits_hw <= 0) { alert('Du har ingen andeler i fond høy risiko.'); return; }
-    if (amt > totalValue_hw) { alert(`Markedsverdi er 🪙 ${totalValue_hw}. Kan ikke ta ut mer.`); return; }
-    const ratio_hw      = amt / totalValue_hw;
-    const unitsSold_hw  = roundUnits(totalUnits_hw * ratio_hw);
-    const invested_hw   = s.fund_high_invested || 0;
-    const costBasis_hw  = Math.round(invested_hw * ratio_hw);
-    const gain_hw       = Math.max(0, amt - costBasis_hw);
-    const taxAmt_hw     = Math.round(gain_hw * getFundTax());
-    const net_hw        = amt - taxAmt_hw;
-    const upd = {
-      balance:                (s.balance||0) + net_hw,
-      fund_high_units:        Math.max(0, roundUnits(totalUnits_hw - unitsSold_hw)),
-      fund_high_invested:     Math.max(0, invested_hw - costBasis_hw),
-      badgeTaxContributed:    (s.badgeTaxContributed||0) + taxAmt_hw
-    };
-    await window._update(fbRef('students57/'+fbKey), upd);
-    patchStudent(fbKey, upd);
-    await saveTx(fbKey,'income','📊',`Solgte ${unitsSold_hw.toFixed(2)} andeler høy fond (${taxAmt_hw}🪙 skatt)`,net_hw);
-    transactions.unshift({type:'income',icon:'📊',desc:`Solgte ${unitsSold_hw.toFixed(2)} andeler høy fond`,amount:net_hw,ts:Date.now()});
-    // Track realized gain for Sparemester badge
-    if (gain_hw > 0) {
-      const newSpare = (window._currentStudent?.badgeSavingsEarned||0) + gain_hw;
-      await window._update(fbRef('students57/'+fbKey), {badgeSavingsEarned: newSpare});
-      patchStudent(fbKey, {badgeSavingsEarned: newSpare});
-    }
-    refreshAllDisplays(); renderTransactions(); renderFond();
-    showSuccess('📊','Solgt!',`+${net_hw} 🪙`,`Solgte ${unitsSold_hw.toFixed(2)} andeler · Fondskatt: ${taxAmt_hw}🪙`);
-    await checkAndAwardBadges(window._currentStudent);
+    showSuccess('💰','Tatt ut!',`+${amt} 🪙 brukskonto`,`Sparekonto: ${s.savings||0}🪙`);
+  } else if (type === 'bruk-til-fond-low' || type === 'bruk-til-fond-high') {
+    renderFond();
+    showSuccess('📊','Investert!',`${svar.andeler.toFixed(2)} andeler`,`Kurs: 🪙 ${svar.kurs.toFixed(2)} · Kostnad: 🪙 ${amt}`);
+  } else {
+    renderFond();
+    showSuccess('📊','Solgt!',`+${svar.netto} 🪙`,`Solgte ${svar.andeler.toFixed(2)} andeler · Fondskatt: ${svar.skatt}🪙`);
+    await checkAndAwardBadges(s);
   }
 }
 
@@ -1594,152 +1455,17 @@ function renderFondChart(hist,days){
 }
 
 // ── LOAN ───────────────────────────────────────────────────────────────────
-async function checkLoanExpiry() {
-  const s = window._currentStudent; if (!s || !s.loan || !s.loanDate) return;
-  const daysSince = (Date.now() - s.loanDate) / 86400000;
-  if (daysSince < 14) return;
-
-  // Misligholdsgebyr: 25% straff på toppen av lånebeløpet
-  const penaltyRate = 0.25;
-  const penalty = Math.ceil(s.loan * penaltyRate);
-  const totalDue = s.loan + penalty;
-  let owed = totalDue;
-
-  // Hent gjeldende fondskurser
-  const days_le = Object.keys(window._fundHistory||{}).sort();
-  const lastDay_le = days_le.length ? window._fundHistory[days_le[days_le.length-1]] : null;
-  const rateLow_le  = lastDay_le?.low  || 100;
-  const rateHigh_le = lastDay_le?.high || 100;
-
-  // Start-tilstand
-  let bal       = s.balance || 0;
-  let savings   = s.savings || 0;
-  let unitsLow  = s.fund_low_units  || 0;
-  let invLow    = s.fund_low_invested  || 0;
-  let unitsHigh = s.fund_high_units || 0;
-  let invHigh   = s.fund_high_invested || 0;
-
-  // 1) Brukskonto
-  if (owed > 0 && bal > 0) {
-    const take = Math.min(bal, owed);
-    bal  -= take;
-    owed -= take;
-  }
-
-  // 2) Sparekonto
-  if (owed > 0 && savings > 0) {
-    const take = Math.min(savings, owed);
-    savings -= take;
-    owed    -= take;
-  }
-
-  // 3) Fond lavrisiko – selg proporsjonalt med fondskatt på gevinst
-  if (owed > 0 && unitsLow > 0) {
-    const totalValue = getFondValue(unitsLow, rateLow_le);
-    if (totalValue > 0) {
-      // Hvor mye markedsverdi må selges for å dekke "owed" netto etter skatt?
-      // Forenkling: selg så mye at netto >= owed (eller alt). Gjør binærsøk-light:
-      // Beregn først hva alt selges for netto.
-      const allGain = Math.max(0, totalValue - invLow);
-      const allTax  = Math.round(allGain * getFundTax());
-      const allNet  = totalValue - allTax;
-      if (allNet <= owed) {
-        // Selg alt
-        bal       += 0; // går rett mot owed
-        owed      -= allNet;
-        unitsLow   = 0;
-        invLow     = 0;
-      } else {
-        // Selg en andel slik at netto ≈ owed
-        // ratio er andelen av markedsverdi vi selger
-        // Vi løser tilnærmet: sellGross - tax(sellGross - costBasis*ratio) = owed
-        // For enkelhet: ratio ≈ owed / allNet (litt unøyaktig, men trygt avrundet opp)
-        let ratio = Math.min(1, (owed / allNet) * 1.02); // litt buffer pga skatt
-        if (ratio > 1) ratio = 1;
-        const sellGross = Math.round(totalValue * ratio);
-        const unitsSold = roundUnits(unitsLow * ratio);
-        const costBasis = Math.round(invLow * ratio);
-        const gain      = Math.max(0, sellGross - costBasis);
-        const taxAmt    = Math.round(gain * getFundTax());
-        const net       = sellGross - taxAmt;
-        unitsLow = Math.max(0, roundUnits(unitsLow - unitsSold));
-        invLow   = Math.max(0, invLow - costBasis);
-        if (net >= owed) {
-          // overskudd legges på brukskonto
-          bal += (net - owed);
-          owed = 0;
-        } else {
-          owed -= net;
-        }
-      }
-    }
-  }
-
-  // 4) Fond høyrisiko – samme logikk
-  if (owed > 0 && unitsHigh > 0) {
-    const totalValue = getFondValue(unitsHigh, rateHigh_le);
-    if (totalValue > 0) {
-      const allGain = Math.max(0, totalValue - invHigh);
-      const allTax  = Math.round(allGain * getFundTax());
-      const allNet  = totalValue - allTax;
-      if (allNet <= owed) {
-        owed     -= allNet;
-        unitsHigh = 0;
-        invHigh   = 0;
-      } else {
-        let ratio = Math.min(1, (owed / allNet) * 1.02);
-        if (ratio > 1) ratio = 1;
-        const sellGross = Math.round(totalValue * ratio);
-        const unitsSold = roundUnits(unitsHigh * ratio);
-        const costBasis = Math.round(invHigh * ratio);
-        const gain      = Math.max(0, sellGross - costBasis);
-        const taxAmt    = Math.round(gain * getFundTax());
-        const net       = sellGross - taxAmt;
-        unitsHigh = Math.max(0, roundUnits(unitsHigh - unitsSold));
-        invHigh   = Math.max(0, invHigh - costBasis);
-        if (net >= owed) {
-          bal += (net - owed);
-          owed = 0;
-        } else {
-          owed -= net;
-        }
-      }
-    }
-  }
-
-  // 5) Resten = negativ brukskonto (gjeld som må gjøres opp)
-  if (owed > 0) {
-    bal -= owed;  // bal blir negativ
-    owed = 0;
-  }
-
-  const updates = {
-    loan: 0,
-    loanDate: null,
-    balance: bal,
-    savings: savings,
-    fund_low_units:     unitsLow,
-    fund_low_invested:  invLow,
-    fund_high_units:    unitsHigh,
-    fund_high_invested: invHigh
-  };
-
-  await window._update(fbRef('students57/'+s.fbKey), updates);
-  patchStudent(s.fbKey, updates);
-
-  await saveTx(s.fbKey, 'expense', '🚫',
-    `Lån tvangsinndratt etter 14 dager (lån ${s.loan}🪙 + 25% gebyr ${penalty}🪙 = ${totalDue}🪙)`, -totalDue);
-  transactions.unshift({
-    type:'expense', icon:'🚫',
-    desc:`Lån tvangsinndratt + 25% gebyr (${totalDue}🪙)`,
-    amount:-totalDue, ts:Date.now()
-  });
-  refreshAllDisplays(); renderTransactions();
-
-  const debtMsg = bal < 0
-    ? `Brukskonto er nå ${bal}🪙 (gjeld). Du må gjøre opp før du kan ta opp nytt lån eller spare/investere.`
-    : `Trukket fra alle kontoer. 25% gebyr ekstra: ${penalty}🪙.`;
-  showSuccess('⚠️', 'Lån tvangsinndratt!', `-${totalDue} 🪙`, debtMsg);
+// Forfalte lån inndras av serveren om natta (functions/index.js → processLoans57).
+// Her får eleven bare beskjed om det, én gang.
+function checkLoanExpiry() {
+  const s = window._currentStudent, b = s && s.loanSeized;
+  if (!b || !b.ts) return;
+  const key = 'laanInndratt_' + s.fbKey;
+  try { if (Number(localStorage.getItem(key)) >= b.ts) return; localStorage.setItem(key, String(b.ts)); } catch (e) { return; }
+  const debtMsg = (s.balance||0) < 0
+    ? `Brukskonto er nå ${s.balance}🪙 (gjeld). Du må gjøre opp før du kan ta opp nytt lån eller spare/investere.`
+    : `Lånet var ikke betalt innen 14 dager. Banken har trukket det fra kontoene dine, med 25% gebyr (${b.gebyr}🪙).`;
+  showSuccess('⚠️', 'Lån tvangsinndratt!', `-${b.sum} 🪙`, debtMsg);
 }
 
 function renderLoan(){
@@ -1790,6 +1516,13 @@ function renderLoan(){
     <button class="big-btn bb-blue" onclick="takeLoan(${maxLoan})" ${maxLoan<=0?'disabled style="opacity:.4"':''}>📋 Ta opp lån</button>`;
   }
 }
+// ── FERIE (læreren har satt spillet på pause i lærerportalen) ──────────────
+function ferieStopp(){
+  const til=window._mlFerie; if(!til) return false;
+  const d=new Date(til+'T12:00:00').toLocaleDateString('nb-NO',{day:'numeric',month:'long'});
+  showSuccess('🏖️','Myntland har ferie!','',`Spillet er på pause til og med ${d}. Myntene dine er trygge.`);
+  return true;
+}
 let _loanBusy=false; // sperre mot dobbeltklikk / kappløp på lån
 // ── Lånesperre (settes av lærer per elev: students57/<key>/loanBlock) ──
 function loanBlockActive(s){
@@ -1832,18 +1565,8 @@ function takeLoan(max){
     if(amt>maxNow){alert(`Maks lån er 🪙 ${maxNow}.`);renderLoan();return;}
     _loanBusy=true;
     try{
-      // Fersk sjekk av lånesperre rett fra databasen (læreren kan ha satt den nå nettopp)
-      try{
-        const fresh=(await window._get(fbRef('students57/'+s.fbKey))).val()||{};
-        if(loanBlockActive(fresh)){ s.loanBlock=fresh.loanBlock; alert('🔒 Banken har sperret deg for nye lån. Snakk med læreren din.'); return; }
-      }catch(e){ console.warn('Kunne ikke sjekke lånesperre', e); }
-      const newBal=(s.balance||0)+amt;
-      const loanDate=Date.now();
-      await window._update(fbRef('students57/'+s.fbKey),{balance:newBal,loan:amt,loanDate:loanDate});
-      patchStudent(s.fbKey,{balance:newBal,loan:amt,loanDate:loanDate});
-      await saveTx(s.fbKey,'income','📋','Lån opptatt',amt);
-      transactions.unshift({type:'income',icon:'📋',desc:'Lån opptatt',amount:amt,ts:Date.now()});
-      refreshAllDisplays();renderTransactions();renderLoan();showSuccess('💰','Lån innvilget!',`+${amt} 🪙`,'Husk å betale tilbake med renter!');
+      const svar=await egenBank({op:'laan',belop:amt});
+      if(svar) showSuccess('💰','Lån innvilget!',`+${amt} 🪙`,'Husk å betale tilbake med renter!');
     } finally { _loanBusy=false; renderLoan(); }
   });
 }
@@ -1856,12 +1579,8 @@ async function repayLoan(){
   if(_loanBusy || !(window._currentStudent?.loan)) return; // kan ha endret seg mens confirm sto åpen
   _loanBusy=true;
   try{
-    const newBal=(s.balance||0)-total;
-    await window._update(fbRef('students57/'+s.fbKey),{balance:newBal,loan:0,loanDate:null});
-    patchStudent(s.fbKey,{balance:newBal,loan:0,loanDate:null});
-    await saveTx(s.fbKey,'expense','📋',`Lån nedbetalt (rente: ${interest}🪙)`,-total);
-    transactions.unshift({type:'expense',icon:'📋',desc:`Lån nedbetalt (rente: ${interest}🪙)`,amount:-total,ts:Date.now()});
-    refreshAllDisplays();renderTransactions();renderLoan();showSuccess('✅','Nedbetalt!',`-${total} 🪙`,`Rente betalt: ${interest}🪙`);
+    const svar=await egenBank({op:'nedbetal'});
+    if(svar){ renderLoan(); showSuccess('✅','Nedbetalt!',`-${svar.sum} 🪙`,`Rente betalt: ${svar.rente}🪙`); }
   } finally { _loanBusy=false; }
 }
 
@@ -2163,6 +1882,7 @@ async function maybeHoldReward(qid,amount,desc){
 // Samme kalenderdag (enhetens lokale tid) – brukes av «én gang per dag»-belønninger
 function qrSameDay(ts){const a=new Date(Number(ts)),b=new Date();return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
 async function handleRegisteredQr(id){
+  if(ferieStopp())return;
   const s=window._currentStudent;
   if(!s||!window._CLASS_ID||!id||/[.#$\[\]\/]/.test(id)){showSuccess('❌','Ugyldig QR','','Prøv å scanne igjen');return;}
   // Gamle standardkort (rw_std10/50/100) var like i alle klasser – nå har hver klasse egne
@@ -2472,23 +2192,7 @@ function checkAndResetQuiz(s) {
     window._currentStudent.quizWeek = null;
   }
 
-  // ── Nullstill uttaksteller på mandag ─────────────────────────────────────
-  const yr = d.getFullYear();
-  const mo = String(d.getMonth()+1).padStart(2,'0');
-  const dy = String(d.getDate()).padStart(2,'0');
-  const today = yr + '-' + mo + '-' + dy;
-  const resetKey = 'withdrawalReset_' + s.fbKey;
-  const lastReset = localStorage.getItem(resetKey);
-
-  if (lastReset !== today) {
-    localStorage.setItem(resetKey, today);
-    // Sparerente håndteres nå av checkAndPaySavingsInterest57 (kalles i selectStudent)
-    // Her nullstiller vi kun uttakstelleren.
-    patchStudent(s.fbKey, { withdrawalsThisWeek: 0 });
-    window._update(fbRef('students57/'+s.fbKey), { withdrawalsThisWeek: 0 })
-      .then(function() { refreshAllDisplays(); })
-      .catch(function(err) { console.log('Uttaksteller-reset feilet:', err.message); });
-  }
+  // Uttakstelleren nullstilles av nattjobben på serveren.
 }
 
 async function doEventHendelse(subtype, amount, desc) {
@@ -2836,6 +2540,7 @@ function checkQuizStatus(){
 }
 function startQuiz(){
   const s=window._currentStudent;if(!s)return;
+  if(ferieStopp())return;
   if(s.quizWeek===getWeekKey()){alert('Du har allerede tatt quizen!');return;}
   quizQs=getWeekQs();quizIdx=0;quizOk=0;
   document.getElementById('quiz-overlay').classList.add('open');showQuizQ();

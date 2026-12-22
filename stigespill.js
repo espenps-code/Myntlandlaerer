@@ -194,6 +194,7 @@ async function recordEarnedToday(student, totalEarnedToday) {
   } catch (e) { console.warn('[Myntstigen] Kunne ikke logge dagens opptjening:', e); }
 }
 async function applyPolicyToAmount(student, requestedAmount) {
+  if (window._mlFerie) return { allowed: false, amount: 0, reason: 'Myntland har ferie, så myntene går ikke inn på kontoen nå. Men du kan fortsatt spille!' };
   const policy = await loadMyntjaktenPolicy(student);
   if (!policy.enabled) {
     return { allowed: false, amount: 0, reason: 'Læreren har slått av myntopptjening akkurat nå. Myntene går ikke inn på kontoen i dag — men dere fikk spilt!' };

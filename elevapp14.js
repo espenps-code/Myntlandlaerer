@@ -484,140 +484,12 @@ async function loadSavings(studentFbKey) {
   }
 }
 
-async function saveSavingsRecord(studentFbKey, entry) {
-  // entry = { type:'deposit'|'withdraw'|'interest', amount, ts, balanceAfter }
-  if (!window._push || !window._set || !window._ref || !window._db) return;
-  const r = window._push(window._ref(window._db, 'savings14/' + studentFbKey + '/history'));
-  await window._set(r, entry);
-  savingsState.history.push(entry);
-}
-
-async function setSavingsBalance(studentFbKey, newBalance) {
-  if (!window._update || !window._ref || !window._db) return;
-  await window._update(window._ref(window._db, 'savings14/' + studentFbKey), { balance: newBalance });
-  savingsState.balance = newBalance;
-}
-
-async function setLastInterestPaid(studentFbKey, ts) {
-  if (!window._update || !window._ref || !window._db) return;
-  await window._update(window._ref(window._db, 'savings14/' + studentFbKey), { lastInterestPaid: ts });
-  savingsState.lastInterestPaid = ts;
-}
-
 // Sjekker om det skal utbetales rente. Ny modell (virkelighetsnær):
 // - "Låst saldo" (det som var der ved forrige mandag) får full ukerente: saldo * 5 %.
 // - Ventende innskudd (gjort midt i uka) får dagsrente: amount * 5 % * (dager/7), rundet ned.
 // - Hver mandag som har passert siden lastInterestPaid utløser én utbetaling.
 async function checkAndPayInterest(studentFbKey) {
-  // ⚠️ AVSLÅTT: Sparerenten i 1.–4. håndteres nå UTELUKKENDE av nattjobben
-  // (cron.mjs → payWeeklySavingsInterest14), som også skriver posten i
-  // sparehistorikken. Tidligere betalte appen rente i tillegg, noe som ga
-  // dobbel utbetaling. Vi returnerer derfor med en gang. Innskudd og uttak
-  // føres fortsatt som normalt – det er bare renteutbetalingen som er slått av.
-  return;
-  // --- gammel logikk under (kjøres aldri) -----------------------------------
-  if (savingsState.balance <= 0) return;
-  const now = Date.now();
-  const lastMon = lastMondayTs(now);
-  const lastPaid = savingsState.lastInterestPaid || 0;
-
-  if (lastPaid >= lastMon) return; // allerede utbetalt for denne mandagen
-
-  // Hvor mange mandager skal utbetales? (normalt 1, kan være flere ved langvarig fravær)
-  let weeksToPay = 0;
-  if (lastPaid === 0) {
-    weeksToPay = 1;
-  } else {
-    const lastPaidMon = lastMondayTs(lastPaid);
-    weeksToPay = Math.round((lastMon - lastPaidMon) / (7 * MS_PER_DAY));
-    if (weeksToPay < 1) weeksToPay = 1;
-    if (weeksToPay > 8) weeksToPay = 8; // sikkerhetsgrense
-  }
-
-  let totalInterestPaid = 0;
-
-  // Kopier inn state lokalt – oppdaterer Firebase samlet til slutt
-  let lockedBal = savingsState.lockedBalance || 0;
-  let pending   = Array.isArray(savingsState.pendingDeposits) ? [...savingsState.pendingDeposits] : [];
-
-  // Utbetal mandagene én for én, eldste først
-  for (let i = 0; i < weeksToPay; i++) {
-    const mondayTs = lastMon - (weeksToPay - 1 - i) * 7 * MS_PER_DAY;
-
-    // 1) Full ukerente på låst saldo
-    let interestThisMonday = Math.floor(lockedBal * WEEKLY_RATE);
-
-    // 2) Dagsrente på ventende innskudd (kun for den FØRSTE mandagen vi utbetaler;
-    //    etter første utbetaling går alt over i låst saldo og er der hele uka)
-    if (i === 0 && pending.length) {
-      for (const dep of pending) {
-        const days = Math.max(0, Math.min(7, Math.floor((mondayTs - (dep.ts||0)) / MS_PER_DAY)));
-        const depInterest = Math.floor(dep.amount * WEEKLY_RATE * (days / 7));
-        interestThisMonday += depInterest;
-      }
-    }
-
-    if (interestThisMonday <= 0 && lockedBal <= 0 && pending.length === 0) break;
-
-    // Etter denne mandagen: alle ventende innskudd "låses" og blir en del av lockedBal,
-    // og renten legges også til lockedBal.
-    const pendingSum = pending.reduce((s, d) => s + (d.amount||0), 0);
-    lockedBal = lockedBal + pendingSum + interestThisMonday;
-    pending = [];
-
-    if (interestThisMonday > 0) {
-      totalInterestPaid += interestThisMonday;
-      await saveSavingsRecord(studentFbKey, {
-        type: 'interest', amount: interestThisMonday, ts: mondayTs, balanceAfter: lockedBal
-      });
-      await saveTransaction(studentFbKey, {
-        type: 'income', icon: '📈', desc: 'Renter på sparekonto (5 %)', amount: interestThisMonday, ts: mondayTs
-      });
-      transactions.unshift({ type:'income', icon:'📈', desc:'Renter på sparekonto (5 %)', amount: interestThisMonday, ts: mondayTs });
-    }
-  }
-
-  // Skriv ny tilstand til Firebase
-  await window._update(window._ref(window._db, 'savings14/' + studentFbKey), {
-    balance: lockedBal,
-    lockedBalance: lockedBal,
-    pendingDeposits: pending, // alltid tom her, men eksplisitt skriving rydder gamle data
-    lastInterestPaid: lastMon
-  });
-  savingsState.balance = lockedBal;
-  savingsState.lockedBalance = lockedBal;
-  savingsState.pendingDeposits = pending;
-  savingsState.lastInterestPaid = lastMon;
-
-  // Spor rentebidraget for Rentemester-merket
-  // Fikset: leser nåværende verdi fra Firebase i stedet for å stole på _currentStudent,
-  // som ikke alltid er satt ved første innlogging.
-  if (totalInterestPaid > 0) {
-    try {
-      const renterSnap = await window._get(window._ref(window._db, 'students14/' + studentFbKey + '/badgeRenterEarned'));
-      const currentRenter = renterSnap.val() || 0;
-      const newRenter = currentRenter + totalInterestPaid;
-      await window._update(window._ref(window._db, 'students14/' + studentFbKey), { badgeRenterEarned: newRenter });
-
-      // Oppdater også lokal state hvis den finnes
-      if (window._currentStudent && window._currentStudent.fbKey === studentFbKey) {
-        window._currentStudent.badgeRenterEarned = newRenter;
-      }
-      if (window._allStudents) {
-        const idxR = window._allStudents.findIndex(x => x.fbKey === studentFbKey);
-        if (idxR !== -1) window._allStudents[idxR].badgeRenterEarned = newRenter;
-      }
-
-      // Sjekk om elev har oppnådd nye merker etter renteutbetalingen
-      if (window._currentStudent && window._currentStudent.fbKey === studentFbKey) {
-        await checkAndAwardBadges(window._currentStudent);
-      }
-    } catch (err) {
-      console.error('Kunne ikke oppdatere badgeRenterEarned:', err);
-    }
-  }
-
-  renderTransactions();
+  // Sparerenten betales bare av nattjobben på serveren (payWeeklySavingsInterest14).
 }
 
 function renderSavings() {
@@ -1001,91 +873,44 @@ async function confirmSavingsAction() {
   const errEl  = document.getElementById('savings-modal-error');
   errEl.textContent = '';
   if (amount < 1) { errEl.textContent = 'Beløpet må være minst 1 mynt.'; return; }
-
+  if (_spareBusy) return;
+  _spareBusy = true;
+  const inn = savingsAction === 'deposit';
+  errEl.textContent = '⏳ Vent litt …';
   try {
-    if (savingsAction === 'deposit') {
-      if (s.balance < amount) { errEl.textContent = 'Du har ikke nok på hovedkontoen.'; return; }
-      const now = Date.now();
-      const newMain    = s.balance - amount;
-      const newSavings = savingsState.balance + amount;
-
-      // Legg innskuddet i pendingDeposits (det får dagsrente til neste mandag)
-      const newPending = [...(savingsState.pendingDeposits || []), { amount, ts: now }];
-
-      await window._update(window._ref(window._db,'students14/'+s.fbKey), { balance: newMain });
-      window._currentStudent.balance = newMain;
-      await window._update(window._ref(window._db, 'savings14/' + s.fbKey), {
-        balance: newSavings,
-        pendingDeposits: newPending
-      });
-      savingsState.balance = newSavings;
-      savingsState.pendingDeposits = newPending;
-      await saveSavingsRecord(s.fbKey, { type:'deposit', amount, ts: now, balanceAfter: newSavings });
-      const tx = { type:'expense', icon:'🏦', desc:'Innskudd til sparekonto', amount: -amount, ts: now };
-      await saveTransaction(s.fbKey, tx);
-      transactions.unshift(tx);
-      document.getElementById('customer-balance').textContent = newMain;
-      const homeEl = document.getElementById('home-savings-balance');
-      if (homeEl) homeEl.textContent = newSavings;
-      renderTransactions();
-      renderSavings();
-      closeSavingsModal();
-      playSuccessChime();
-      showSuccess('🏦','Satt inn!','+' + amount + ' 🪙', 'På sparekonto: ' + newSavings + ' mynter');
-    } else {
-      if (savingsState.balance < amount) { errEl.textContent = 'Ikke nok på sparekontoen.'; return; }
-      const now = Date.now();
-      const newMain    = s.balance + amount;
-      const newSavings = savingsState.balance - amount;
-
-      // Uttak: ta fra pendingDeposits først (nyeste først – LIFO), så fra lockedBalance.
-      // Dette er snillest mot eleven: ferske innskudd har minst opptjent rente.
-      let remaining = amount;
-      let newPending = [...(savingsState.pendingDeposits || [])];
-      // Sorter nyeste først
-      newPending.sort((a, b) => (b.ts||0) - (a.ts||0));
-      while (remaining > 0 && newPending.length) {
-        const top = newPending[0];
-        if (top.amount <= remaining) {
-          remaining -= top.amount;
-          newPending.shift();
-        } else {
-          top.amount -= remaining;
-          remaining = 0;
-        }
-      }
-      let newLocked = savingsState.lockedBalance || 0;
-      if (remaining > 0) {
-        newLocked = Math.max(0, newLocked - remaining);
-      }
-
-      await window._update(window._ref(window._db,'students14/'+s.fbKey), { balance: newMain });
-      window._currentStudent.balance = newMain;
-      await window._update(window._ref(window._db, 'savings14/' + s.fbKey), {
-        balance: newSavings,
-        lockedBalance: newLocked,
-        pendingDeposits: newPending
-      });
-      savingsState.balance = newSavings;
-      savingsState.lockedBalance = newLocked;
-      savingsState.pendingDeposits = newPending;
-      await saveSavingsRecord(s.fbKey, { type:'withdraw', amount, ts: now, balanceAfter: newSavings });
-      const tx = { type:'income', icon:'🏦', desc:'Uttak fra sparekonto', amount: +amount, ts: now };
-      await saveTransaction(s.fbKey, tx);
-      transactions.unshift(tx);
-      document.getElementById('customer-balance').textContent = newMain;
-      const homeEl = document.getElementById('home-savings-balance');
-      if (homeEl) homeEl.textContent = newSavings;
-      renderTransactions();
-      renderSavings();
-      closeSavingsModal();
-      playSuccessChime();
-      showSuccess('💸','Tatt ut!','+' + amount + ' 🪙', 'På hovedkonto: ' + newMain + ' mynter');
-    }
+    // Serveren sjekker saldoen og flytter myntene (functions/index.js → bank).
+    const svar = await window._mlBank({ op: 'spar14', retning: inn ? 'inn' : 'ut', belop: amount, fbKey: s.fbKey });
+    errEl.textContent = '';
+    s.balance = svar.saldo;
+    const i = (window._allStudents || []).findIndex(x => x.fbKey === s.fbKey);
+    if (i !== -1) window._allStudents[i].balance = svar.saldo;
+    savingsState.balance         = svar.sparing.balance;
+    savingsState.lockedBalance   = svar.sparing.lockedBalance;
+    savingsState.pendingDeposits = svar.sparing.pendingDeposits;
+    savingsState.history.push(svar.historikk);
+    transactions.unshift(svar.linje);
+    document.getElementById('customer-balance').textContent = svar.saldo;
+    const homeEl = document.getElementById('home-savings-balance');
+    if (homeEl) homeEl.textContent = svar.sparing.balance;
+    renderTransactions();
+    renderSavings();
+    closeSavingsModal();
+    playSuccessChime();
+    if (inn) showSuccess('🏦','Satt inn!','+' + amount + ' 🪙', 'På sparekonto: ' + svar.sparing.balance + ' mynter');
+    else     showSuccess('💸','Tatt ut!','+' + amount + ' 🪙', 'På hovedkonto: ' + svar.saldo + ' mynter');
   } catch (err) {
     console.error('Sparekonto-feil:', err);
-    errEl.textContent = '❌ ' + (err.message || 'Ukjent feil. Sjekk Firebase-regler.');
-  }
+    errEl.textContent = '❌ ' + window._mlFeil(err);
+  } finally { _spareBusy = false; }
+}
+let _spareBusy = false;
+
+// ── FERIE (læreren har satt spillet på pause i lærerportalen) ──────────────
+function ferieStopp() {
+  const til = window._mlFerie; if (!til) return false;
+  const d = new Date(til + 'T12:00:00').toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' });
+  showSuccess('🏖️', 'Myntland har ferie!', '', 'Spillet er på pause til og med ' + d + '. Myntene dine er trygge.');
+  return true;
 }
 
 function renderTransactions() {
@@ -1547,6 +1372,7 @@ async function maybeHoldReward14(qid, amount, desc) {
 // Samme kalenderdag (enhetens lokale tid) – brukes av «én gang per dag»-belønninger
 function qrSameDay14(ts) { const a = new Date(Number(ts)), b = new Date(); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
 async function handleRegisteredQr14(id) {
+  if (ferieStopp()) return;
   const s = window._currentStudent;
   if (!s || !window._CLASS_ID || !id || /[.#$\[\]\/]/.test(id)) { playErrorBeep(); showSuccess('❌','Ugyldig kode','','Prøv å scanne igjen'); return; }
   // Gamle standardkort (rw_std10/50/100) var like i alle klasser – nå har hver klasse egne
@@ -1942,6 +1768,7 @@ function checkQuizStatus() {
 function startQuiz() {
   const s = window._currentStudent;
   if (!s) return;
+  if (ferieStopp()) return;
   if (s.quizWeek === getWeekKey()) { alert('Du har allerede tatt quizen denne uken!'); return; }
   quizQuestions = getWeekQuestions();
   quizIndex     = 0;

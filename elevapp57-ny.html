@@ -44,7 +44,9 @@
     messagingSenderId:"711264415533",
     appId:"1:711264415533:web:644a77a1e8b234667b2da4"
   };
-  const app=initializeApp(firebaseConfig);
+  // Eget navn = egen innlogging i nettleseren. Uten navnet deler alle Myntland-sidene én
+  // innlogging, og den anonyme eleven her skyver ut lærerkontoen i en annen fane.
+  const app=initializeApp(firebaseConfig,'elev');
 
   const appCheck = initializeAppCheck(app, {
     provider: new ReCaptchaV3Provider('6Ldqk-4sAAAAANwqW7dQbjnbV7LP1tXAP66mzt8b'),
@@ -126,7 +128,9 @@ window._mlApen = () => Date.now() < _utloper;
   window._mlBank = async (data) =>
     (await httpsCallable(_fn,'bank')({ ...data, classId: window._CLASS_ID })).data;
   window._mlLogin = async (fbKey, pin) => {
-    await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin });
+    const inn = (await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin })).data;
+    window._mlFerie = (inn && inn.ferie) || null;   // siste feriedag, hvis læreren har satt spillet på pause
+    if(window._mlFerie) setTimeout(() => { if(typeof ferieStopp==='function') ferieStopp(); }, 600);
     window._mlPin[fbKey] = String(pin);
     _apen = true; _utloper = Date.now() + 8*3600*1000;
     _lyttere.forEach(_start);

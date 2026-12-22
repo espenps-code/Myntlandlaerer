@@ -176,7 +176,7 @@
   window._firebaseReady = true;
 
   onAuthStateChanged(auth, user => {
-    if(!user){ location.replace('konto.html'); return; }
+    if(!user || user.isAnonymous){ location.replace('konto.html'); return; }
     if(!window._CLASS_ID){
       document.body.innerHTML = '<div style="font-family:Nunito,system-ui,sans-serif;max-width:460px;margin:80px auto;text-align:center;padding:24px;">'
         + '<h2 style="color:#085041;">Ingen klasse valgt</h2>'
@@ -1257,6 +1257,7 @@
 </div>
 
 <script defer src="laererportal14.js"></script>
+<script defer src="ferie.js"></script>
 <script defer src="tilbakemelding.js"></script>
 <script defer src="omvisning.js"></script>
 <!-- Mynt-ikon: bytter 🪙-emojien til eget bilde overalt (også dynamisk innhold) -->

@@ -213,203 +213,9 @@
       }
     });
 
-    // ── Automatisk fond-oppdatering ──────────────────────────────────────
-    checkAndUpdateFund();
-    // ── Automatisk ukentlig lønn (mandag) ──────────────────────────────
-    checkAndPayWeeklySalary();
-    // ── Automatisk fredagslønn for faste jobber ────────────────────────
-    checkAndPayFridayJobSalaries();
-    // ── Automatisk fredags-utgifter (pult, strøm, ipad) ────────────────
-    checkAndDeductFridayBudgetExpenses();
-    // ── Automatisk onsdags-hendelser ───────────────────────────────────
-    checkAndApplyWednesdayEvents();
-    checkDailySavingsInterest();
-  }
-
-
-  // ── Automatisk fond-oppdatering – kl. 08:00 hver dag ──────────────────────
-  async function checkAndUpdateFund() {
-    try {
-      const now = new Date();
-      if (now.getHours() < 8) return; // før kl. 08:00
-
-      const yr  = now.getFullYear();
-      const mo  = String(now.getMonth() + 1).padStart(2, '0');
-      const dy  = String(now.getDate()).padStart(2, '0');
-      const today = `${yr}-${mo}-${dy}`;
-
-      const snap = await get(ref(db, 'fundHistory'));
-      const hist = snap.val() || {};
-      const days = Object.keys(hist).sort();
-      if (days[days.length - 1] === today) return; // allerede oppdatert i dag
-
-      const last     = hist[days[days.length - 1]] || { low: 100, high: 100 };
-      const lowRate  = last.low  || 100;
-      const highRate = last.high || 100;
-
-      // Lav risiko: drift +0.50%/dag, tilfeldig ±5%
-      const newLow  = Math.max(1, Math.round(lowRate  * (1 + 0.005 + (Math.random()*2-1)*0.05)  * 100) / 100);
-      // Høy risiko: drift +0.90%/dag, tilfeldig ±10%
-      const newHigh = Math.max(1, Math.round(highRate * (1 + 0.009 + (Math.random()*2-1)*0.10) * 100) / 100);
-
-      await update(ref(db, 'fundHistory'), {
-        [today]: { low: newLow, high: newHigh, ts: now.getTime() }
-      });
-      console.log(`✅ Fond oppdatert ${today}: lav ${lowRate}→${newLow}, høy ${highRate}→${newHigh}`);
-    } catch(e) { console.log('⚠️ Fond feilet:', e.message); }
-  }
-
-
-  // ── Automatisk ukentlig lønn – mandager ────────────────────────────────────
-  async function checkAndPayWeeklySalary() {
-    try {
-      const now = new Date();
-      if (now.getDay() !== 1) return; // kun mandag
-
-      const yr  = now.getFullYear();
-      const mo  = String(now.getMonth() + 1).padStart(2, '0');
-      const dy  = String(now.getDate()).padStart(2, '0');
-      const today = `${yr}-${mo}-${dy}`;
-
-      const snap = await get(ref(db, 'salaryLastPaid'));
-      if (snap.val() === today) return;
-
-      const settSnap = await get(ref(db, 'settings'));
-      const sett = settSnap.val() || {};
-      const salaryAmount = sett.weeklysalary || 0;
-      if (!salaryAmount) return;
-
-      const studSnap = await get(ref(db, 'students57'));
-      if (!studSnap.val()) return;
-      const allStudents = Object.entries(studSnap.val()).map(([k,v])=>({...v,fbKey:k}));
-
-      const tax = (sett.taxRate || 20) / 100;
-      const updates = {};
-      let totalTax = 0;
-      for (const s of allStudents) {
-        const net = Math.floor(salaryAmount * (1 - tax));
-        const taxAmt = salaryAmount - net;
-        updates['students57/' + s.fbKey + '/balance'] = (s.balance||0) + net;
-        updates['students57/' + s.fbKey + '/badgeTaxContributed'] = (s.badgeTaxContributed||0) + taxAmt;
-        await set(ref(db, 'transactions57/' + s.fbKey + '/' + Date.now()), {
-          type:'income', icon:'💼', desc:`Ukentlig lønn (netto etter ${Math.round(tax*100)}% skatt)`, amount:net, ts:Date.now()
-        });
-        totalTax += taxAmt;
-      }
-      await update(ref(db, '/'), updates);
-
-      // Sparerente håndteres av checkDailySavingsInterest()
-
-      // Skatt til sparemål
-      if (totalTax > 0) {
-        const goalsSnap = await get(ref(db, 'classGoals'));
-        if (goalsSnap.val()) {
-          const goals = Object.entries(goalsSnap.val()).map(([k,v])=>({...v,fbKey:k})).filter(g=>!g.completed);
-          if (goals.length) {
-            const perGoal = Math.floor(totalTax / goals.length);
-            const gUpd = {};
-            goals.forEach(g => {
-              const ns = (g.saved||0) + perGoal;
-              gUpd['classGoals/' + g.fbKey + '/saved'] = ns;
-              if (ns >= g.target) gUpd['classGoals/' + g.fbKey + '/completed'] = true;
-            });
-            await update(ref(db, '/'), gUpd);
-          }
-        }
-      }
-
-      await set(ref(db, 'salaryLastPaid'), today);
-      console.log(`✅ Ukentlig lønn utbetalt for ${allStudents.length} elever`);
-    } catch(e) { console.log('⚠️ Lønn feilet:', e.message); }
-  }
-
-  // ── Automatisk fredagslønn for faste jobber ────────────────────────────────
-  async function checkAndPayFridayJobSalaries() {
-    try {
-      const now = new Date();
-      if (now.getDay() !== 5) return; // kun fredag
-      if (now.getHours() < 8) return;
-
-      const yr  = now.getFullYear();
-      const mo  = String(now.getMonth() + 1).padStart(2, '0');
-      const dy  = String(now.getDate()).padStart(2, '0');
-      const today = `${yr}-${mo}-${dy}`;
-
-      const lastSnap = await get(ref(db, 'fridaySalaryLastPaid'));
-      if (lastSnap.val() === today) return;
-
-      const jobsSnap = await get(ref(db, 'jobs'));
-      if (!jobsSnap.val()) return;
-      const allJobs = Object.entries(jobsSnap.val()).map(([k,v])=>({...v,fbKey:k}));
-      const salaryJobs = allJobs.filter(j => j.type === 'salary' && j.active !== false);
-      if (!salaryJobs.length) { await set(ref(db, 'fridaySalaryLastPaid'), today); return; }
-
-      const studSnap = await get(ref(db, 'students57'));
-      if (!studSnap.val()) return;
-      const allStudents = Object.entries(studSnap.val()).map(([k,v])=>({...v,fbKey:k}));
-
-      const settSnap = await get(ref(db, 'settings'));
-      const sett = settSnap.val() || {};
-      const tax = (sett.taxRate || 20) / 100;
-
-      // Bygg studentKey -> [jobs] map for å oppdatere balanse én gang per elev
-      const balanceUpdates = {};
-      const taxContribUpdates = {};
-      let totalTax = 0;
-      let payoutCount = 0;
-
-      for (const job of salaryJobs) {
-        const assigned = job.assigned ? Object.keys(job.assigned) : [];
-        if (!assigned.length) continue;
-        for (const sk of assigned) {
-          const s = allStudents.find(x => x.fbKey === sk);
-          if (!s) continue;
-          const gross = job.pay || 0;
-          if (!gross) continue;
-          const net = Math.floor(gross * (1 - tax));
-          const taxAmt = gross - net;
-          balanceUpdates[sk] = (balanceUpdates[sk] || (s.balance || 0)) + net;
-          taxContribUpdates[sk] = (taxContribUpdates[sk] || (s.badgeTaxContributed || 0)) + taxAmt;
-          await set(ref(db, 'transactions57/' + sk + '/' + Date.now() + '_' + job.fbKey), {
-            type:'income', icon: job.emoji || '💼',
-            desc:`Ukelønn: ${job.title} (netto etter ${Math.round(tax*100)}% skatt)`,
-            amount: net, ts: Date.now()
-          });
-          totalTax += taxAmt;
-          payoutCount++;
-        }
-      }
-
-      const updates = {};
-      Object.entries(balanceUpdates).forEach(([sk, newBal]) => {
-        updates['students57/' + sk + '/balance'] = newBal;
-      });
-      Object.entries(taxContribUpdates).forEach(([sk, newTax]) => {
-        updates['students57/' + sk + '/badgeTaxContributed'] = newTax;
-      });
-      if (Object.keys(updates).length) await update(ref(db, '/'), updates);
-
-      // Skatt til klassens sparemål
-      if (totalTax > 0) {
-        const goalsSnap = await get(ref(db, 'classGoals'));
-        if (goalsSnap.val()) {
-          const goals = Object.entries(goalsSnap.val()).map(([k,v])=>({...v,fbKey:k})).filter(g=>!g.completed);
-          if (goals.length) {
-            const perGoal = Math.floor(totalTax / goals.length);
-            const gUpd = {};
-            goals.forEach(g => {
-              const ns = (g.saved||0) + perGoal;
-              gUpd['classGoals/' + g.fbKey + '/saved'] = ns;
-              if (ns >= g.target) gUpd['classGoals/' + g.fbKey + '/completed'] = true;
-            });
-            await update(ref(db, '/'), gUpd);
-          }
-        }
-      }
-
-      await set(ref(db, 'fridaySalaryLastPaid'), today);
-      console.log(`✅ Fredagslønn utbetalt: ${payoutCount} utbetalinger på tvers av ${salaryJobs.length} faste jobber`);
-    } catch(e) { console.log('⚠️ Fredagslønn feilet:', e.message); }
+    // Fondskurs, lønn, faste trekk, hendelser og renter kjøres bare av nattjobben på
+    // serveren (functions/index.js). Før kjørte portalen dem også. Da fikk elevene ukelønn
+    // to ganger (fredag fra serveren, mandag herfra), og ferien ville ikke stoppet dem.
   }
 
 
@@ -566,62 +372,12 @@
   window._runWednesdayEventsNow = () => checkAndApplyWednesdayEvents(true);
 
 
-  // ── Daglig sparerente-sjekk (ikke bare mandager) ────────────────────────
-  async function checkDailySavingsInterest() {
-    // ⚠️ AVSLÅTT: sparerente OG ukentlig nullstilling av uttakstelleren
-    // håndteres nå av nattjobben (cron.mjs → payWeeklySavingsInterest57),
-    // som er eneste kilde. Tidligere kjørte portalen en enklere flat metode
-    // som ikke matchet appens dag-vektede modell. Vi returnerer her.
-    return;
-    try {
-      const now = new Date();
-      if (now.getHours() < 8) return;
-      const yr  = now.getFullYear();
-      const mo  = String(now.getMonth() + 1).padStart(2, '0');
-      const dy  = String(now.getDate()).padStart(2, '0');
-      const today = `${yr}-${mo}-${dy}`;
-
-      // Sparerente betales MANDAG – sjekk at det er mandag og ikke allerede betalt
-      if (now.getDay() !== 1) return;
-
-      // Bruk en separat nøkkel for rente-tracking (skilt fra lønn)
-      const interestSnap = await get(ref(db, 'interestLastPaid'));
-      if (interestSnap.val() === today) return;
-
-      const settSnap = await get(ref(db, 'settings'));
-      const sett = settSnap.val() || {};
-      const interestRate = (sett.savingsInterest || 2) / 100;
-
-      const studSnap = await get(ref(db, 'students57'));
-      if (!studSnap.val()) return;
-      const students = Object.entries(studSnap.val()).map(([k,v])=>({...v,fbKey:k}));
-
-      const upd = {};
-      let count = 0;
-      for (const s of students) {
-        // Alltid nullstill uttaksteller for ALLE elever på mandag
-        upd['students57/' + s.fbKey + '/withdrawalsThisWeek'] = 0;
-        // Legg til rente kun for elever med sparepenger
-        if ((s.savings||0) > 0) {
-          const interest = Math.floor((s.savings||0) * interestRate);
-          if (interest > 0) {
-            upd['students57/' + s.fbKey + '/savings'] = (s.savings||0) + interest;
-            count++;
-          }
-        }
-      }
-      if (Object.keys(upd).length) await update(ref(db, '/'), upd);
-      await set(ref(db, 'interestLastPaid'), today);
-      console.log(`✅ Sparerente (${Math.round(interestRate*100)}%) lagt til for ${count} elever · uttaksteller nullstilt for alle`);
-    } catch(e) { console.log('⚠️ Sparerente-sjekk feilet:', e.message); }
-  }
-
     window._startListeners = startListeners;
   window._firebaseReady = true;
 
   // ── Inngang: krever innlogget konto (fra Min side) + valgt klasse ─────────
   onAuthStateChanged(auth, user => {
-    if(!user){ location.replace('konto.html'); return; }
+    if(!user || user.isAnonymous){ location.replace('konto.html'); return; }
     if(!window._CLASS_ID){
       document.body.innerHTML = '<div style="font-family:Nunito,system-ui,sans-serif;max-width:460px;margin:80px auto;text-align:center;padding:24px;">'
         + '<h2 style="color:#085041;">Ingen klasse valgt</h2>'
@@ -1823,6 +1579,7 @@
 <script defer src="laererportal57.js"></script>
 <script defer src="auksjon57-laerer.js"></script>
 <script defer src="faktura57-laerer.js"></script>
+<script defer src="ferie.js"></script>
 <script defer src="tilbakemelding.js"></script>
 <script defer src="omvisning.js"></script>
 <!-- Egne ikoner i stedet for emojier (samme fil som i nettbanken) -->

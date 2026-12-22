@@ -29,6 +29,169 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+<script>
+// ─────────────────────────────────────────────────────────────
+// BANKREGLER: regnestykkene for sparing, fond og lån.
+// Rene funksjoner uten database: de får eleven slik han står i databasen (s),
+// endrer s, og returnerer linja til kontoutskriften + tall til kvitteringen.
+// Brukes av functions/index.js (serveren) og limes inn i demoene på forsiden av
+// bygg-elevapp57-demo.js og bygg-elevapp14-demo.js. Regnestykkene finnes bare her.
+// ─────────────────────────────────────────────────────────────
+const Bankregler = (function () {
+  const DAG_MS = 864e5;
+  const LAAN_DAGER = 14;        // frist på lån
+  const LAAN_GEBYR = 0.25;      // gebyr når lånet tvangsinndras
+  const rund6 = (u) => Math.round((u || 0) * 1e6) / 1e6;
+  const tall = (x) => Number(x) || 0;
+
+  class BankFeil extends Error {}
+  const stopp = (m) => { throw new BankFeil(m); };
+
+  function heltBelop(x) {
+    const n = Number(x);
+    if (!Number.isInteger(n) || n < 1 || n > 1000000) stopp('Ugyldig beløp. Skriv et helt tall.');
+    return n;
+  }
+  // Innstillingene læreren har valgt (samme standardverdier som appen)
+  function valg(sett) {
+    sett = sett || {};
+    return {
+      fondSkatt: (tall(sett.fundTax) || 10) / 100,
+      laanRente: (tall(sett.loanInterest) || 10) / 100,
+      laanFaktor: tall(sett.loanFactor) || 2,
+      maksUttak: tall(sett.maxWithdrawals) || 2
+    };
+  }
+  const ventende = (p) => (Array.isArray(p) ? p : (p && typeof p === 'object' ? Object.values(p) : []))
+    .filter(Boolean).map((d) => ({ ...d }));
+  const laast57 = (s) => (s.savingsLocked !== undefined && s.savingsLocked !== null) ? tall(s.savingsLocked) : tall(s.savings);
+  const fondVerdi = (andeler, kurs) => Math.round(tall(andeler) * (kurs || 100));
+
+  // Uttak tas fra de nyeste innskuddene først (de har tjent minst rente), så fra låst saldo.
+  function taFraSparing(pend, laast, belop) {
+    let rest = belop;
+    pend.sort((a, b) => tall(b.ts) - tall(a.ts));
+    while (rest > 0 && pend.length) {
+      if (tall(pend[0].amount) <= rest) { rest -= tall(pend[0].amount); pend.shift(); }
+      else { pend[0].amount -= rest; rest = 0; }
+    }
+    return { pend, laast: rest > 0 ? Math.max(0, laast - rest) : laast };
+  }
+
+  // ── 5.–7. trinn: flytte mellom brukskonto, sparekonto og fond ──
+  function overfor57(s, type, belopInn, kurs, sett, naa) {
+    const belop = heltBelop(belopInn), v = valg(sett), bal = tall(s.balance);
+    const ut = type === 'bruk-til-spare' || type === 'bruk-til-fond-low' || type === 'bruk-til-fond-high';
+    if (ut && bal < 0) stopp('🚫 Brukskontoen din er negativ (du har gjeld). Du kan ikke flytte penger ut før gjelden er gjort opp.');
+    if (ut && belop > bal) stopp('Ikke nok på brukskonto.');
+
+    if (type === 'bruk-til-spare') {
+      const laast = laast57(s), pend = ventende(s.savingsPending);
+      s.balance = bal - belop;
+      s.savings = tall(s.savings) + belop;
+      s.savingsLocked = laast;
+      s.savingsPending = [...pend, { amount: belop, ts: naa }];   // dagsrente til neste mandag
+      return { linje: { type: 'expense', icon: '💰', desc: 'Overført til sparekonto', amount: -belop, ts: naa } };
+    }
+
+    if (type === 'spare-til-bruk') {
+      if (belop > tall(s.savings)) stopp('Ikke nok på sparekonto.');
+      if (tall(s.withdrawalsThisWeek) >= v.maksUttak) stopp(`Maks ${v.maksUttak} uttak per uke. Prøv igjen neste uke.`);
+      const r = taFraSparing(ventende(s.savingsPending), laast57(s), belop);
+      s.balance = bal + belop;
+      s.savings = tall(s.savings) - belop;
+      s.savingsLocked = r.laast;
+      s.savingsPending = r.pend;
+      s.withdrawalsThisWeek = tall(s.withdrawalsThisWeek) + 1;
+      return { linje: { type: 'income', icon: '💰', desc: 'Uttak fra sparekonto', amount: belop, ts: naa } };
+    }
+
+    const m = /^(?:bruk-til-fond-(low|high)|fond-(low|high)-til-bruk)$/.exec(String(type));
+    if (!m) stopp('Ukjent overføring.');
+    const slag = m[1] || m[2], k = tall(kurs && kurs[slag]) || 100;
+    const U = `fund_${slag}_units`, I = `fund_${slag}_invested`;
+    const navn = slag === 'low' ? 'lav' : 'høy';
+
+    if (m[1]) {                                             // kjøp
+      const nye = rund6(belop / k);
+      s.balance = bal - belop;
+      s[U] = rund6(tall(s[U]) + nye);
+      s[I] = tall(s[I]) + belop;
+      return { andeler: nye, kurs: k, linje: { type: 'expense', icon: '📊', desc: `Kjøpte ${nye.toFixed(2)} andeler ${navn} risiko @ 🪙${k.toFixed(2)}`, amount: -belop, ts: naa } };
+    }
+    const andeler = tall(s[U]), verdi = fondVerdi(andeler, k); // salg
+    if (andeler <= 0) stopp(`Du har ingen andeler i fond ${navn} risiko.`);
+    if (belop > verdi) stopp(`Markedsverdi er 🪙 ${verdi}. Kan ikke ta ut mer.`);
+    const del = belop / verdi, solgt = rund6(andeler * del), kost = Math.round(tall(s[I]) * del);
+    const gevinst = Math.max(0, belop - kost), skatt = Math.round(gevinst * v.fondSkatt), netto = belop - skatt;
+    s.balance = bal + netto;
+    s[U] = Math.max(0, rund6(andeler - solgt));
+    s[I] = Math.max(0, tall(s[I]) - kost);
+    s.badgeTaxContributed = tall(s.badgeTaxContributed) + skatt;
+    if (gevinst > 0) s.badgeSavingsEarned = tall(s.badgeSavingsEarned) + gevinst;   // Sparemester-merket
+    return { andeler: solgt, kurs: k, skatt, netto, linje: { type: 'income', icon: '📊', desc: `Solgte ${solgt.toFixed(2)} andeler ${navn} fond (${skatt}🪙 skatt)`, amount: netto, ts: naa } };
+  }
+
+  // ── Lån ──
+  function laanSperret(s, naa) {
+    const b = s.loanBlock;
+    return !!(b && b.active && !(b.until && naa > b.until));
+  }
+  function maksLaan(s, kurs, sett, naa) {
+    if (laanSperret(s, naa) || tall(s.balance) < 0) return 0;
+    const eier = tall(s.balance) + tall(s.savings)
+      + fondVerdi(s.fund_low_units, kurs && kurs.low) + fondVerdi(s.fund_high_units, kurs && kurs.high);
+    return Math.max(50, Math.floor(eier * valg(sett).laanFaktor));
+  }
+  function laan57(s, belopInn, kurs, sett, naa) {
+    const belop = heltBelop(belopInn);
+    if (laanSperret(s, naa)) stopp('🔒 Banken har sperret deg for nye lån. Snakk med læreren din.');
+    if (tall(s.loan) > 0) stopp('Du har allerede et aktivt lån. Betal det tilbake først.');
+    if (tall(s.balance) < 0) stopp(`Du har gjeld på brukskontoen (${tall(s.balance)}🪙). Gjør opp gjelden først.`);
+    const maks = maksLaan(s, kurs, sett, naa);
+    if (belop > maks) stopp(`Maks lån er 🪙 ${maks}.`);
+    s.balance = tall(s.balance) + belop;
+    s.loan = belop;
+    s.loanDate = naa;
+    return { linje: { type: 'income', icon: '📋', desc: 'Lån opptatt', amount: belop, ts: naa } };
+  }
+  function nedbetal57(s, sett, naa) {
+    const laan = tall(s.loan);
+    if (laan <= 0) stopp('Du har ingen lån å betale tilbake.');
+    const rente = Math.ceil(laan * valg(sett).laanRente), sum = laan + rente;
+    if (tall(s.balance) < sum) stopp(`Du trenger 🪙 ${sum}. Du har 🪙 ${tall(s.balance)}.`);
+    s.balance = tall(s.balance) - sum;
+    s.loan = 0;
+    s.loanDate = null;
+    return { rente, sum, linje: { type: 'expense', icon: '📋', desc: `Lån nedbetalt (rente: ${rente}🪙)`, amount: -sum, ts: naa } };
+  }
+  function laanForfalt(s, naa) {
+    return tall(s.loan) > 0 && tall(s.loanDate) > 0 && (naa - tall(s.loanDate)) >= LAAN_DAGER * DAG_MS;
+  }
+
+  // ── 1.–4. trinn: sparekontoen (savings14/{elev}) ──
+  // Gamle kontoer uten egne felt: hele saldoen regnes som låst.
+  function sparing14(k) {
+    const nye = k.lockedBalance !== undefined || k.pendingDeposits !== undefined;
+    return { laast: nye ? tall(k.lockedBalance) : tall(k.balance), pend: ventende(k.pendingDeposits) };
+  }
+  function sparInn14(k, belop, naa) {
+    const { laast, pend } = sparing14(k);
+    k.balance = tall(k.balance) + belop;
+    k.lockedBalance = laast;
+    k.pendingDeposits = [...pend, { amount: belop, ts: naa }];
+  }
+  function sparUt14(k, belop) {
+    if (tall(k.balance) < belop) stopp('Ikke nok på sparekontoen.');
+    const { laast, pend } = sparing14(k), r = taFraSparing(pend, laast, belop);
+    k.balance = tall(k.balance) - belop;
+    k.lockedBalance = r.laast;
+    k.pendingDeposits = r.pend;
+  }
+
+  return { BankFeil, LAAN_DAGER, LAAN_GEBYR, DAG_MS, heltBelop, overfor57, laan57, nedbetal57, maksLaan, laanForfalt, sparInn14, sparUt14 };
+})();
+</script>
 <!-- DEMO: Firebase er byttet ut med en database i minnet. Ingenting lagres. -->
 <script>
 window._DEMO = true;
@@ -132,6 +295,17 @@ window._DEMO = true;
   window._mlBank = function (d) {
     var sti = B + 'students57/' + d.fbKey, x = hent(sti);
     var nei = function (m) { return Promise.reject({ code: 'functions/failed-precondition', message: m }); };
+    if (d.op === 'overfor' || d.op === 'laan' || d.op === 'nedbetal') {
+      if (!x) return nei('Ukjent kort.');
+      var fh = hent(B + 'fundHistory') || {}, kurs = fh[Object.keys(fh).sort().pop()], sett = hent(B + 'settings'), naa = Date.now(), ut;
+      try {
+        ut = d.op === 'overfor' ? Bankregler.overfor57(x, d.type, d.belop, kurs, sett, naa)
+           : d.op === 'laan' ? Bankregler.laan57(x, d.belop, kurs, sett, naa) : Bankregler.nedbetal57(x, sett, naa);
+      } catch (e) { return nei(e.message); }
+      window._set(window._ref(window._db, 'students57/' + d.fbKey), x);
+      window._set(window._push(window._ref(window._db, 'transactions57/' + d.fbKey)), ut.linje);
+      return Promise.resolve(Object.assign({ ok: true, saldo: x.balance, felt: x }, ut));
+    }
     if (!x || String(x.pin) !== String(d.pin)) return nei('Feil PIN-kode.');
     var varer = (d.varer || []).map(function (k) { return hent(B + 'shop57/' + k) || { name: '?', emoji: '', price: 0 }; });
     var belop = d.op === 'butikk' ? varer.reduce(function (a, v) { return a + v.price; }, 0) : d.belop;
