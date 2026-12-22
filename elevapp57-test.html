@@ -150,7 +150,8 @@ window._mlApen = () => Date.now() < _utloper;
       }
     }
   });
-  onValue(SR('dayboard'),snap=>{ window._dayboard=snap.val()||{}; if(typeof dagUpdateSplashBtn==='function') dagUpdateSplashBtn(); var sd=document.getElementById('screen-dag'); if(sd&&sd.classList.contains('active')&&typeof dagRefresh==='function') dagRefresh(); });
+  // «Dagen i dag» er åpen uten kort, men hentes bare for egen klasse.
+  if(window._CLASS_ID) onValue(SR('dayboard/'+window._CLASS_ID), snap => { window._dayboard = snap.val() ? { [window._CLASS_ID]: snap.val() } : {}; if(typeof dagUpdateSplashBtn==='function') dagUpdateSplashBtn(); var sd=document.getElementById('screen-dag'); if(sd&&sd.classList.contains('active')&&typeof dagRefresh==='function') dagRefresh(); }, () => {});
   window._onValue(SR('classGoals'),snap=>{
     window._classGoals=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})):[];
     renderClassGoalsHome();
