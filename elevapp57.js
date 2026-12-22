@@ -742,20 +742,22 @@ function recallLoginCard(){
     if(!raw) return false;
     var d=JSON.parse(raw);
     if(!d||!d.fbKey||!d.exp||Date.now()>d.exp){ forgetLoginCard(); return false; }
-    var all=window._allStudents||[];
-    if(!all.length) return false;
-    if(!all.some(function(x){return x.fbKey===d.fbKey;})){ forgetLoginCard(); return false; }
     handleLoginCardScan(d.fbKey);
     return true;
   }catch(e){ return false; }
 }
 
-function handleLoginCardScan(fbKey,fromScan){
-  const s=(window._allStudents||[]).find(x=>x.fbKey===fbKey);
-  if(!s){showSuccess('❌','Ukjent kort','','Be læreren om et nytt kort');return;}
-  window._preselectedStudent=s;
+async function handleLoginCardScan(fbKey,fromScan){
+  let k;
+  try{ k=await window._mlKort(fbKey); }
+  catch(e){
+    if(/not-found|invalid-argument/.test(String(e.code||''))){ forgetLoginCard(); showSuccess('❌','Ukjent kort','','Be læreren om et nytt kort'); }
+    else showSuccess('❌','Får ikke kontakt','','Sjekk nettet og prøv igjen');
+    return;
+  }
+  window._preselectedStudent={fbKey:fbKey, firstname:k.firstname};
   if(fromScan) rememberLoginCard(fbKey);
-  document.getElementById('login-preselect-name').textContent=s.firstname+' '+s.lastname.charAt(0)+'.';
+  document.getElementById('login-preselect-name').textContent=k.firstname+(k.initial?' '+k.initial+'.':'');
   document.getElementById('login-preselect').style.display='block';
   document.getElementById('login-scan-btn').style.display='none';
   document.getElementById('login-card').style.display='block';
@@ -784,7 +786,8 @@ function np(v){
   document.getElementById('login-error').textContent='';
   if(currentPin.length===4) setTimeout(tryLogin,200);
 }
-function tryLogin(){
+var _loggerInn=false;
+async function tryLogin(){
   // Kort-scan er påkrevd – uten forhåndsvalgt elev er det ingenting å matche mot
   if(!window._preselectedStudent){
     document.getElementById('login-error').textContent='❌ Scan kortet først';
@@ -792,10 +795,16 @@ function tryLogin(){
     for(let i=0;i<4;i++) document.getElementById('dot-'+i).classList.remove('filled');
     return;
   }
+  if(_loggerInn) return;
   const pre=window._preselectedStudent;
-  const fresh=(window._allStudents||[]).find(x=>x.fbKey===pre.fbKey)||pre;
-  let s=null;
-  if(String(fresh.pin)===String(currentPin)) s=fresh;
+  const errEl=document.getElementById('login-error');
+  _loggerInn=true; errEl.textContent='⏳ Sjekker …';
+  let s=null, feil='';
+  try{ s=await window._mlLogin(pre.fbKey,currentPin); }
+  catch(e){ feil='❌ '+window._mlFeil(e); }
+  _loggerInn=false;
+  if(window._preselectedStudent!==pre) return;   // eleven har gått tilbake i mellomtiden
+  errEl.textContent='';
   if(s){
     window._currentStudent=s;transactions=[];
     window._preselectedStudent=null;
@@ -826,7 +835,7 @@ function tryLogin(){
       showScreen('screen-app');
     }
   } else {
-    document.getElementById('login-error').textContent='❌ Feil PIN-kode!';
+    errEl.textContent=feil;
   }
   currentPin='';
   for(let i=0;i<4;i++) document.getElementById('dot-'+i).classList.remove('filled');
@@ -2218,11 +2227,16 @@ let _cartPin = '';
 // Shop-login krever kort-scan. PIN må matche nøyaktig eleven kortet tilhører.
 window._shopPreselected = null;
 
-function handleShopLoginCardScan(fbKey){
-  const s=(window._allStudents||[]).find(x=>x.fbKey===fbKey);
-  if(!s){showSuccess('❌','Ukjent kort','','Be læreren om et nytt kort');return;}
-  window._shopPreselected=s;
-  document.getElementById('shop-login-preselect-name').textContent=s.firstname+' '+s.lastname.charAt(0)+'.';
+async function handleShopLoginCardScan(fbKey){
+  let k;
+  try{ k=await window._mlKort(fbKey); }
+  catch(e){
+    if(/not-found|invalid-argument/.test(String(e.code||''))) showSuccess('❌','Ukjent kort','','Be læreren om et nytt kort');
+    else showSuccess('❌','Får ikke kontakt','','Sjekk nettet og prøv igjen');
+    return;
+  }
+  window._shopPreselected={fbKey:fbKey, firstname:k.firstname};
+  document.getElementById('shop-login-preselect-name').textContent=k.firstname+(k.initial?' '+k.initial+'.':'');
   document.getElementById('shop-login-preselect').style.display='block';
   document.getElementById('shop-login-scan-btn').style.display='none';
   document.getElementById('shop-login-card').style.display='block';
@@ -2254,17 +2268,23 @@ function shopNp(v) {
   if (_shopPin.length === 4) setTimeout(tryShopLogin, 200);
 }
 
-function tryShopLogin() {
+async function tryShopLogin() {
   if(!window._shopPreselected){
     document.getElementById('shop-login-error').textContent='❌ Scan kortet først';
     _shopPin='';
     for(let i=0;i<4;i++){const d=document.getElementById('shop-dot-'+i);if(d)d.classList.remove('filled');}
     return;
   }
+  if(_loggerInn) return;
   const pre=window._shopPreselected;
-  const fresh=(window._allStudents||[]).find(x=>x.fbKey===pre.fbKey)||pre;
-  let s=null;
-  if(String(fresh.pin)===String(_shopPin)) s=fresh;
+  const errEl=document.getElementById('shop-login-error');
+  _loggerInn=true; errEl.textContent='⏳ Sjekker …';
+  let s=null, feil='';
+  try{ s=await window._mlLogin(pre.fbKey,_shopPin); }
+  catch(e){ feil='❌ '+window._mlFeil(e); }
+  _loggerInn=false;
+  if(window._shopPreselected!==pre) return;
+  errEl.textContent='';
   if (s) {
     _shopStudent = s;
     window._shopPreselected = null;
@@ -2275,7 +2295,7 @@ function tryShopLogin() {
     updateShopBalance();
     renderShopLogged();
   } else {
-    document.getElementById('shop-login-error').textContent = '❌ Feil PIN-kode!';
+    errEl.textContent = feil;
   }
   _shopPin = '';
   for (let i=0;i<4;i++) { const d=document.getElementById('shop-dot-'+i); if(d) d.classList.remove('filled'); }

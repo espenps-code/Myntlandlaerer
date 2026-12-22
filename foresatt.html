@@ -12,6 +12,7 @@
   import { initializeAppCheck, ReCaptchaV3Provider, getToken } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app-check.js';
   import { getDatabase, ref, onValue, update, push, set, get }
     from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+  import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
   import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
 
   const firebaseConfig = {
@@ -33,6 +34,9 @@
     new Promise(r=>setTimeout(r,3000))
   ]);
   const auth=getAuth(app);
+  const _fn = getFunctions(app, 'europe-west1');
+  window._mlForesatt = async (code) => (await httpsCallable(_fn,'foresattLogin')({ code })).data;
+
   try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
   const db=getDatabase(app);
   window._fgClassId = null;
@@ -375,33 +379,15 @@ async function fgLogin(){
   const norm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   errEl.textContent='Sjekker …';
   try{
-    window._fgClassId=null;
-    // 1) Slå opp koden i rot-indeksen: kode -> { classId, studentKey }.
-    let idx=null;
-    try{ idx=(await window._get(fgRef('guardianIndex/'+norm(code)))).val(); }catch(e){ idx=null; }
-    if(idx && idx.studentKey){
-      window._fgClassId = idx.classId || null;   // null => eldre data i rota
-      _studentKey = idx.studentKey;
-      try{ const gc=(await window._get(fgRef('guardianCodes/'+_studentKey))).val(); _guardianLastSeen=(gc&&gc.lastSeen)||0; }catch(e){ _guardianLastSeen=0; }
-      startGuardian();
-      return;
-    }
-    // 2) Fallback: eldre koder uten indeks ligger i rota.
-    window._fgClassId=null;
-    const snap=await window._get(fgRef('guardianCodes'));
-    const all=snap.val()||{};
-    let foundKey=null;
-    Object.entries(all).forEach(([sk,v])=>{ if(v && norm(v.code)===norm(code)) foundKey=sk; });
-    if(!foundKey){
-      errEl.textContent='Fant ingen elev med denne koden. Sjekk at den er skrevet riktig.';
-      return;
-    }
-    _studentKey=foundKey;
-    _guardianLastSeen=(all[foundKey]&&all[foundKey].lastSeen)||0;
+    // Serveren sjekker koden og gir denne enheten tilgang til klassen i to timer.
+    const r=await window._mlForesatt(code);
+    window._fgClassId=r.classId;
+    _studentKey=r.studentKey;
+    try{ const gc=(await window._get(fgRef('guardianCodes/'+_studentKey))).val(); _guardianLastSeen=(gc&&gc.lastSeen)||0; }catch(e){ _guardianLastSeen=0; }
     startGuardian();
   }catch(e){
     console.error(e);
-    errEl.textContent='Noe gikk galt: '+((e&&(e.code||e.message))||e);
+    errEl.textContent=/not-found|invalid-argument|resource-exhausted/.test(String(e&&e.code))?e.message:'Får ikke kontakt. Sjekk nettet og prøv igjen.';
   }
 }
 function fgLogout(){

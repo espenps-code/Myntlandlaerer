@@ -126,6 +126,10 @@ window._DEMO = true;
   }
   var ROOTS = ["students57","transactions57","workPlanProgress","workPlans","jobs","shop57","classGoals","settings","fundHistory","budgetSettings","workspaceSettings","auctions57","auctionBids57"];
   function scope(p) { var c = String(p).replace(/^\/+/, ''); return ROOTS.indexOf(c.split('/')[0]) >= 0 ? B + c : c; }
+  window._mlKort = function (k) { var x = hent(B + 'students57/' + k); return x ? Promise.resolve({ firstname: x.firstname, initial: String(x.lastname || '').charAt(0) }) : Promise.reject({ code: 'functions/not-found' }); };
+  window._mlLogin = function (k, pin) { var x = hent(B + 'students57/' + k); if (x && String(x.pin) === String(pin)) { x.fbKey = k; return Promise.resolve(x); } return Promise.reject({ code: 'functions/permission-denied', message: 'Feil PIN-kode.' }); };
+  window._mlApen = function () { return true; };
+  window._mlFeil = function (e) { return e.message; };
   window._CLASS_ID = 'DEMO'; window._db = {}; window._fbReady = true;
   window._ref = function (d, p) { return { p: scope(p) }; };
   window._onValue = function (r, cb) { var l = { p: r.p, cb: cb, sist: undefined }; lyttere.push(l); setTimeout(varsle, 0); return function () { lyttere = lyttere.filter(function (x) { return x !== l; }); }; };

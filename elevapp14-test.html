@@ -32,6 +32,7 @@
   import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
   import { getDatabase, ref as _ref0, onValue, update as _update0, push, set, get }
     from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+  import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
 
   // ── LIM INN SAMME FIREBASE-KONFIG SOM I LÆRERPORTALEN ───────────────────
    const firebaseConfig = {
@@ -83,7 +84,7 @@
     return _update0(r,obj);
   };
 
-  window._db=db; window._ref=ref; window._onValue=onValue; window._update=update;
+  window._db=db; window._ref=ref; window._update=update;
   window._push=push; window._set=set; window._get=get; window._fbReady=true;
 
   // Elever logger inn ANONYMT (kreves av de nye reglene for å lese klassedata).
@@ -100,9 +101,47 @@
   window._CLASS_ID = _cid;
   if(!_cid){ console.error('Ingen klasse i lenka. Åpne elevappen via klasselenka fra læreren.'); }
 
+  // ── Dørvakt: klassedata leses først etter at serveren har godkjent kort + PIN ──
+  const _fn = getFunctions(app, 'europe-west1');
+  const _lyttere = [];
+  let _apen = false, _utloper = 0;
+window._mlApen = () => Date.now() < _utloper;
+  function _start(l){
+    if(l.stoppet || l.unsub) return;
+    l.unsub = onValue(l.r,
+      snap => { l.klar(); l.cb(snap); },
+      err  => { l.unsub = null; l.klar(); if(l.err) l.err(err); else console.warn('Ingen tilgang:', err.message); });
+  }
+  window._onValue = (r, cb, err) => {
+    const l = { r, cb, err, unsub:null, stoppet:false };
+    l.forste = new Promise(res => { l.klar = res; });
+    _lyttere.push(l);
+    if(_apen) _start(l);
+    return () => { l.stoppet = true; if(l.unsub){ l.unsub(); l.unsub = null; } };
+  };
+  window._mlKort = async (fbKey) =>
+    (await httpsCallable(_fn,'elevKort')({ classId: window._CLASS_ID, fbKey })).data;
+  window._mlLogin = async (fbKey, pin) => {
+    await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin });
+    _apen = true; _utloper = Date.now() + 8*3600*1000;
+    _lyttere.forEach(_start);
+    await Promise.race([
+      Promise.all(_lyttere.filter(l => !l.stoppet).map(l => l.forste)),
+      new Promise(res => setTimeout(res, 8000))
+    ]);
+    const s = (window._allStudents || []).find(x => x.fbKey === fbKey);
+    if(!s) throw new Error('Fikk ikke lastet klassen. Prøv igjen.');
+    return s;
+  };
+  window._mlFeil = (e) => {
+    const c = String((e && e.code) || '');
+    if(/permission-denied|resource-exhausted|not-found|invalid-argument/.test(c)) return e.message;
+    return 'Får ikke kontakt. Sjekk nettet og prøv igjen.';
+  };
+
   // Godtar alle klassenavn læreren velger. Elevene hentes uansett bare fra
   // students14-noden (1.–4. trinn), så trinn-skillet er allerede ivaretatt.
-  onValue(ref(db, 'students14'), snap => {
+  window._onValue(ref(db, 'students14'), snap => {
     window._allStudents = snap.val()
       ? Object.entries(snap.val()).map(([k,v]) => ({...v, fbKey:k})).filter(s => s.class && String(s.class).trim() !== "")
       : [];
@@ -118,7 +157,7 @@
     }
   });
 
-  onValue(ref(db, 'groceries'), snap => {
+  window._onValue(ref(db, 'groceries'), snap => {
     window._groceries = snap.val()
       ? Object.entries(snap.val()).map(([k,v]) => ({...v, fbKey:k}))
       : [];
@@ -128,7 +167,7 @@
 
   // ── Innstillinger (inkl. merkeparametere) ───────────────────────────
   onValue(ref(db, 'dayboard'), snap => { window._dayboard = snap.val()||{}; if(typeof dagUpdateSplashBtn==='function') dagUpdateSplashBtn(); var sd=document.getElementById('screen-dag'); if(sd&&sd.classList.contains('active')&&typeof dagRefresh==='function') dagRefresh(); });
-  onValue(ref(db, 'settings'), snap => {
+  window._onValue(ref(db, 'settings'), snap => {
     window._settings = snap.val() || {};
     // Re-render merker hvis fanen er åpen
     if (document.getElementById('tab-merker')?.classList.contains('active')) {

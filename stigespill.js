@@ -107,34 +107,26 @@ async function lookupStudentFromQR(qrText) {
   if (!fbKey) fbKey = (qrText || '').trim();
   if (!fbKey) return null;
 
-  for (const node of STUDENT_NODES) {
-    try {
-      const snap = await withTimeout(
-        window._get(window._ref(window._db, node + '/' + fbKey)),
-        4000, 'oppslag i ' + node
-      );
-      const data = snap.val();
-      if (data) {
-        const name = data.firstname || data.name || 'Elev';
-        return { id: fbKey, name, node };
-      }
-    } catch (e) {
-      console.error('[Myntstigen] Feil ved oppslag i ' + node + ':', e);
-      throw e;
-    }
+  // Serveren slår opp kortet. Elevdata leses ikke før PIN er godkjent.
+  try {
+    const k = await withTimeout(window._mlKort(fbKey), 10000, 'oppslag');
+    return { id: fbKey, name: k.firstname, node: k.node };
+  } catch (e) {
+    if (/not-found|invalid-argument/.test(String(e.code || ''))) return null;
+    throw e;
   }
-  return null;
 }
 
 // Verifiser PIN (klartekst-sammenligning, som lærerportalen lagrer den)
 async function verifyPin(student, pin) {
   await waitForFirebase();
-  const snap = await window._get(
-    window._ref(window._db, student.node + '/' + student.id + '/pin')
-  );
-  const stored = snap.val();
-  if (stored === null || stored === undefined) return false;
-  return String(stored) === String(pin);
+  try {
+    await window._mlLogin(student.id, pin);
+    return true;
+  } catch (e) {
+    if (String(e.code || '').includes('permission-denied')) return false;
+    throw e;
+  }
 }
 
 // Sett inn mynter: oppdater saldo (transaksjon) + logg + dagsteller

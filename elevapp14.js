@@ -137,6 +137,7 @@ function showScreen(id) {
 }
 
 function goToSplash() {
+  window._loginIntent = null;
   stopScan();
   stopPaymentRequestListener();
   if (typeof restStopListener === 'function') restStopListener();
@@ -157,9 +158,19 @@ function selectRole(role) {
     applyLoginMode();
     showScreen('screen-login');
   } else {
+    if (!window._mlApen()) return loginFirst('cashier', 'Scan bankkortet ditt for å åpne butikken');
     renderGroceryButtons();
     showScreen('screen-cashier');
   }
+}
+
+// Butikken og restauranten viser klassedata, så den som har «vakta» logger inn først.
+function loginFirst(intent, tekst) {
+  window._loginIntent = intent;
+  applyLoginMode();
+  showScreen('screen-login');
+  const sub = document.getElementById('login-subtitle');
+  if (sub && !window._preselectedStudent) sub.textContent = tekst;
 }
 
 // Naviger til Myntjakten med kontekst-flagg så tilbakeknappen
@@ -228,24 +239,23 @@ function recallLoginCard(){
     if(!raw) return false;
     var d=JSON.parse(raw);
     if(!d||!d.fbKey||!d.exp||Date.now()>d.exp){ forgetLoginCard(); return false; }
-    var all=window._allStudents||[];
-    if(!all.length) return false;
-    if(!all.some(function(x){return x.fbKey===d.fbKey;})){ forgetLoginCard(); return false; }
     handleLoginCardScan(d.fbKey);
     return true;
   }catch(e){ return false; }
 }
 
-function handleLoginCardScan(fbKey, fromScan) {
-  const s = (window._allStudents || []).find(x => x.fbKey === fbKey);
-  if (!s) {
-    showSuccess('❌','Ukjent kort','','Be læreren om et nytt kort');
+async function handleLoginCardScan(fbKey, fromScan) {
+  let k;
+  try { k = await window._mlKort(fbKey); }
+  catch (e) {
+    if (/not-found|invalid-argument/.test(String(e.code || ''))) { forgetLoginCard(); showSuccess('❌','Ukjent kort','','Be læreren om et nytt kort'); }
+    else showSuccess('❌','Får ikke kontakt','','Sjekk nettet og prøv igjen');
     return;
   }
-  window._preselectedStudent = s;
+  window._preselectedStudent = { fbKey: fbKey, firstname: k.firstname };
   if (fromScan) rememberLoginCard(fbKey);
   document.getElementById('login-preselect-name').textContent =
-    s.firstname + ' ' + (s.lastname ? s.lastname.charAt(0) + '.' : '');
+    k.firstname + (k.initial ? ' ' + k.initial + '.' : '');
   document.getElementById('login-preselect').style.display = 'block';
   document.getElementById('login-scan-btn').style.display = 'none';
   document.getElementById('login-card').style.display = 'block';
@@ -281,8 +291,9 @@ function updatePinDots() {
     if (d) d.classList.toggle('filled', i < currentPin.length);
   }
 }
-function tryLogin() {
-  let s = null;
+var _loggerInn = false;
+async function tryLogin() {
+  let s = null, feil = '';
 
   // QR + PIN: eleven må ha scannet kortet først, og PIN må matche akkurat dén eleven.
   if (!window._preselectedStudent) {
@@ -291,9 +302,24 @@ function tryLogin() {
     updatePinDots();
     return;
   }
+  if (_loggerInn) return;
   const pre = window._preselectedStudent;
-  const fresh = (window._allStudents || []).find(x => x.fbKey === pre.fbKey) || pre;
-  if (String(fresh.pin) === String(currentPin)) s = fresh;
+  const errEl = document.getElementById('login-error');
+  _loggerInn = true; errEl.textContent = '⏳ Sjekker …';
+  try { s = await window._mlLogin(pre.fbKey, currentPin); }
+  catch (e) { feil = '❌ ' + window._mlFeil(e); }
+  _loggerInn = false;
+  if (window._preselectedStudent !== pre) return;   // eleven har gått tilbake i mellomtiden
+  errEl.textContent = '';
+
+  if (s && (window._loginIntent === 'cashier' || window._loginIntent === 'restaurant')) {
+    const hvor = window._loginIntent;
+    window._loginIntent = null;
+    resetLoginScreen();
+    if (hvor === 'cashier') { renderGroceryButtons(); showScreen('screen-cashier'); }
+    else showScreen('screen-restaurant');
+    return;
+  }
 
   if (s) {
     window._currentStudent = s;
@@ -335,7 +361,7 @@ function tryLogin() {
     if (window._loginIntent === 'dag') { window._loginIntent = null; enterDag(); }
     else { switchCustomerTab('bank', document.querySelector('.nav-item')); showScreen('screen-customer'); }
   } else {
-    document.getElementById('login-error').textContent = '❌ Feil PIN-kode!';
+    errEl.textContent = feil;
   }
   currentPin = ''; updatePinDots();
 }
@@ -2845,7 +2871,10 @@ function restItemHtml(it, size) {
 function restEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 // ── Navigasjon ────────────────────────────────────────────────────────────
-function openRestaurant() { showScreen('screen-restaurant'); }
+function openRestaurant() {
+  if (!window._mlApen()) return loginFirst('restaurant', 'Scan bankkortet ditt for å åpne restauranten');
+  showScreen('screen-restaurant');
+}
 function restBackToChoose() { restStopListener(); _restRole = null; showScreen('screen-restaurant'); }
 function restOpenServitor() {
   _restRole = 'servitor';

@@ -27,6 +27,7 @@
   import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
   import { getDatabase, ref as _ref0, get, set, update as _update0, push, runTransaction }
     from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+  import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
 
   const firebaseConfig = {
     apiKey: "AIzaSyBCpuTkZsIN_o2KASmuFXVf-aSzOifuLrU",
@@ -89,6 +90,13 @@
 
   // Anonym innlogging – same som elevappen. Utan dette nektar reglane
   // all lesing/skriving av klassedata (PERMISSION_DENIED).
+  // ── Dørvakt: serveren sjekker kort og PIN før klassedata kan leses ──
+  const _fn = getFunctions(app, 'europe-west1');
+  window._mlKort = async (fbKey) =>
+    (await httpsCallable(_fn,'elevKort')({ classId: window._CLASS_ID, fbKey })).data;
+  window._mlLogin = async (fbKey, pin) =>
+    (await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin })).data;
+
   try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
 
   // Kva klasse? ?class=<id> (sendt frå elevappen) eller ?k=<slug>.
@@ -3200,29 +3208,14 @@ async function lookupStudentFromQR(qrText) {
   }
   console.log('[Myntjakten] Søker etter fbKey:', fbKey);
 
-  // Let i begge noder (1-4 og 5-7), med timeout per oppslag
-  for (const node of STUDENT_NODES) {
-    try {
-      console.log('[Myntjakten] Sjekker ' + node + '/' + fbKey + '…');
-      const snap = await withTimeout(
-        window._get(window._ref(window._db, node + '/' + fbKey)),
-        4000,
-        'oppslag i ' + node
-      );
-      const data = snap.val();
-      console.log('[Myntjakten]   resultat:', data ? 'FUNNET' : 'ikke funnet');
-      if (data) {
-        const name = data.firstname || data.name || 'Elev';
-        return { id: fbKey, name, node };
-      }
-    } catch (e) {
-      console.error('[Myntjakten] Feil ved oppslag i ' + node + ':', e);
-      // Kast videre slik at brukeren får se "tilkoblingsfeil"
-      throw e;
-    }
+  // Serveren slår opp kortet. Elevdata leses ikke før PIN er godkjent.
+  try {
+    const k = await withTimeout(window._mlKort(fbKey), 10000, 'oppslag');
+    return { id: fbKey, name: k.firstname, node: k.node };
+  } catch (e) {
+    if (/not-found|invalid-argument/.test(String(e.code || ''))) return null;
+    throw e;
   }
-  console.log('[Myntjakten] Eleven finnes ikke i noen av nodene');
-  return null;
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -3239,14 +3232,10 @@ async function verifyPin(student, pin) {
   await waitForFirebase();
 
   try {
-    const snap = await window._get(
-      window._ref(window._db, student.node + '/' + student.id + '/pin')
-    );
-    const stored = snap.val();
-    if (stored === null || stored === undefined) return false;
-    return String(stored) === String(pin);
+    await window._mlLogin(student.id, pin);
+    return true;
   } catch (e) {
-    console.error('Feil ved PIN-sjekk:', e);
+    if (String(e.code || '').includes('permission-denied')) return false;
     throw e;
   }
 }
@@ -3792,7 +3781,8 @@ async function submitPin() {
     rememberFreshAuth(student);
   } catch (e) {
     console.error(e);
-    showDepositError('Tilkoblingsfeil', 'Sjekk internett og prøv igjen.');
+    if (String(e.code || '').includes('resource-exhausted')) showDepositError('Vent litt', e.message);
+    else showDepositError('Tilkoblingsfeil', 'Sjekk internett og prøv igjen.');
     return;
   }
 
@@ -3805,6 +3795,21 @@ async function submitPin() {
   // PIN ok → sett inn mynter (deposit-modus)
   document.getElementById('loading-text').textContent = 'Setter inn mynter…';
   try {
+    // Først nå har enheten tilgang til klassen, så dagstaket må sjekkes her.
+    const policy = await applyPolicyToAmount(student, depositState.pendingAmount);
+    if (!policy.allowed) {
+      document.getElementById('policy-blocked-text').innerHTML = coinHtml(esc(policy.reason));
+      goToStep('policy-blocked');
+      return;
+    }
+    if (policy.partial) {
+      depositState.pendingAmount = policy.amount;
+      document.getElementById('policy-partial-text').innerHTML = coinHtml(esc(policy.reason));
+      document.getElementById('policy-partial-amount').textContent = policy.amount;
+      goToStep('policy-partial');
+      return;
+    }
+    depositState.pendingAmount = policy.amount;
     const newBalance = await depositCoins(student, depositState.pendingAmount);
     showDepositSuccess(newBalance);
   } catch (e) {

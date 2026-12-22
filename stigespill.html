@@ -27,6 +27,7 @@
   import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
   import { getDatabase, ref as _ref0, get, set, update as _update0, push, runTransaction }
     from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+  import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js';
 
   const firebaseConfig = {
     apiKey: "AIzaSyBCpuTkZsIN_o2KASmuFXVf-aSzOifuLrU",
@@ -87,6 +88,13 @@
 
   // Anonym innlogging – same som elevappen. Utan dette nektar reglane
   // all lesing/skriving av klassedata (PERMISSION_DENIED).
+  // ── Dørvakt: serveren sjekker kort og PIN før klassedata kan leses ──
+  const _fn = getFunctions(app, 'europe-west1');
+  window._mlKort = async (fbKey) =>
+    (await httpsCallable(_fn,'elevKort')({ classId: window._CLASS_ID, fbKey })).data;
+  window._mlLogin = async (fbKey, pin) =>
+    (await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin })).data;
+
   try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
 
   // Kva klasse? ?class=<id> (sendt frå elevappen) eller ?k=<slug>.
