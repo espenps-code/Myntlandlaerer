@@ -2095,8 +2095,15 @@ function pcp(v){
   document.getElementById('pin-overlay-error').textContent='';
   if(confirmPin.length===4)setTimeout(checkPin,150);
 }
+// PIN-en eleven selv tastet ved innlogging. (Demoen har PIN i de lokale dataene.)
+function minPin(s){
+  const p = s && window._mlPin && window._mlPin[s.fbKey];
+  return (p !== undefined && p !== null) ? p : (s ? s.pin : undefined);
+}
+window.minPin = minPin;
+
 function checkPin(){
-  if(String(confirmPin)===String(window._currentStudent?.pin)){document.getElementById('pin-overlay').classList.remove('open');confirmPin='';doPayment(pendingPayAmount);}
+  if(String(confirmPin)===String(minPin(window._currentStudent))){document.getElementById('pin-overlay').classList.remove('open');confirmPin='';doPayment(pendingPayAmount);}
   else{document.getElementById('pin-overlay-error').textContent='❌ Feil PIN';confirmPin='';for(let i=0;i<4;i++)document.getElementById('pdot-'+i).classList.remove('filled');}
 }
 
@@ -2417,7 +2424,7 @@ function cartPinPress(v) {
 
 async function checkCartPin() {
   if (!_shopStudent) return;
-  if (String(_cartPin) !== String(_shopStudent.pin)) {
+  if (String(_cartPin) !== String(minPin(_shopStudent))) {
     document.getElementById('cart-pin-error').textContent = '❌ Feil PIN – prøv igjen';
     _cartPin = '';
     for (let i=0;i<4;i++) { const d=document.getElementById('cart-pdot-'+i); if(d) d.classList.remove('filled'); }
@@ -2606,7 +2613,7 @@ function cancelPurchase() {
 
 async function confirmPurchase() {
   const s = window._currentStudent;
-  if (String(_buyPin) !== String(s.pin)) {
+  if (String(_buyPin) !== String(minPin(s))) {
     document.getElementById('purchase-pin-error').textContent = '❌ Feil PIN – prøv igjen';
     _buyPin = '';
     for (let i=0;i<4;i++) document.getElementById('bpdot-'+i).classList.remove('filled');
@@ -2813,7 +2820,7 @@ function getWeekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate
 function getWeekQs(){
   // Individual per student: combine week key with student PIN for unique shuffle
   const s = window._currentStudent;
-  const studentSeed = s ? parseInt(s.pin||'1234') : 1234;
+  const studentSeed = s ? parseInt(minPin(s)||'1234') : 1234;
   const seed = (parseInt(getWeekKey().replace(/\D/g,'')) + studentSeed) * 137;
   return [...QUIZ_POOL].sort((a,b)=>{
     const ha=(seed*(QUIZ_POOL.indexOf(a)+1)*1103515245)%1000;
@@ -2923,7 +2930,7 @@ function togglePinDisplay57() {
   var btn  = document.getElementById('pin-toggle-btn-57');
   if (!disp || !btn || !s) return;
   if (_pinVisible57) {
-    disp.textContent = s.pin;
+    disp.textContent = minPin(s) || '••••';
     disp.style.letterSpacing = '.5rem';
     disp.style.color = 'var(--teal-dark)';
     btn.textContent = '🙈 Skjul PIN';

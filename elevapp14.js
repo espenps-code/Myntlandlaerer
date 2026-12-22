@@ -330,7 +330,7 @@ async function tryLogin() {
     document.getElementById('card-holder').textContent = (s.firstname+' '+s.lastname).toUpperCase();
     document.getElementById('card-number').textContent = '•••• ••••';
     // Vis avatar på bankkortet
-    const avatarSeed = s.avatarSeed || (s.pin * 137);
+    const avatarSeed = s.avatarSeed || ((minPin(s) || 1234) * 137);
     const cardAv = document.getElementById('card-avatar-wrap');
     if (cardAv) {
       cardAv.innerHTML = '';
@@ -375,7 +375,7 @@ function togglePinDisplay14() {
   var btn  = document.getElementById('pin-toggle-btn-14');
   if (!disp || !btn || !s) return;
   if (_pinVisible14) {
-    disp.textContent = s.pin;
+    disp.textContent = minPin(s) || '••••';
     disp.style.letterSpacing = '.5rem';
     btn.textContent = '🙈 Skjul PIN';
   } else {
@@ -1310,9 +1310,16 @@ function updateConfirmDots() {
   for (let i=0;i<4;i++) document.getElementById('pdot-'+i).classList.toggle('filled', i < confirmPin.length);
 }
 
+// PIN-en eleven selv tastet ved innlogging. (Demoen har PIN i de lokale dataene.)
+function minPin(s){
+  const p = s && window._mlPin && window._mlPin[s.fbKey];
+  return (p !== undefined && p !== null) ? p : (s ? s.pin : undefined);
+}
+window.minPin = minPin;
+
 function checkConfirmPin() {
   const s = window._currentStudent;
-  if (String(confirmPin) === String(s.pin)) {
+  if (String(confirmPin) === String(minPin(s))) {
     document.getElementById('pin-overlay').classList.remove('open');
     confirmPin = '';
     doPayment(pendingPayAmount);
@@ -1435,7 +1442,7 @@ function payreqPinPress(val) {
 async function checkPayreqPin() {
   const s = window._currentStudent;
   if (!s || !_payreqActiveKey || !_payreqActiveData) return;
-  if (String(_payreqPin) !== String(s.pin)) {
+  if (String(_payreqPin) !== String(minPin(s))) {
     document.getElementById('payreq-error').textContent = '❌ Feil PIN – prøv igjen';
     _payreqPin = '';
     updatePayreqDots();
@@ -2346,11 +2353,25 @@ function cashpayPinPress(val) {
   if (_cashierPayPin.length === 4) setTimeout(checkCashpayPin, 150);
 }
 
+let _cashpaySjekker = false;
 async function checkCashpayPin() {
   const s = _cashierPayStudent;
-  if (!s) return;
-  if (String(_cashierPayPin) !== String(s.pin)) {
-    document.getElementById('cashpay-error').textContent = '❌ Feil PIN – prøv igjen';
+  if (!s || _cashpaySjekker) return;
+  // Kunden er en annen enn den innloggede, så serveren må sjekke PIN-en.
+  let pinFeil = '';
+  if (window._mlSjekkPin) {
+    _cashpaySjekker = true;
+    document.getElementById('cashpay-error').textContent = '⏳ Sjekker …';
+    try { await window._mlSjekkPin(s.fbKey, _cashierPayPin); }
+    catch (e) { pinFeil = '❌ ' + window._mlFeil(e); }
+    _cashpaySjekker = false;
+    if (_cashierPayStudent !== s) return;   // betalingen ble avbrutt i mellomtiden
+    document.getElementById('cashpay-error').textContent = '';
+  } else if (String(_cashierPayPin) !== String(s.pin)) {
+    pinFeil = '❌ Feil PIN – prøv igjen';
+  }
+  if (pinFeil) {
+    document.getElementById('cashpay-error').textContent = pinFeil;
     _cashierPayPin = '';
     updateCashpayDots();
     playErrorBeep();

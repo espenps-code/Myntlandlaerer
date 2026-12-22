@@ -401,6 +401,18 @@ function showElevTab(tab, btn) {
 // ════════════════════════════════════════════════════════════
 // ELEVER  (identisk med 1–4-portalen)
 // ════════════════════════════════════════════════════════════
+// PIN og foresattkoder lagres for seg, så elevene ikke kan lese dem.
+function hemmeligSti(sti) { return 'classes/' + window._CLASS_ID + '/secret/' + sti; }
+
+// Ny elev: opplysningene og PIN-en lagres samtidig, hver for seg.
+async function lagreNyElev57(elev, pin) {
+  const ny = window._push(fbRef('students57'));
+  await window._update(fbRef('/'), {
+    ['students57/' + ny.key]: elev,
+    [hemmeligSti('pins/' + ny.key)]: String(pin)
+  });
+}
+
 function generatePIN() { return String(Math.floor(1000 + Math.random() * 9000)); }
 
 async function createStudent() {
@@ -414,11 +426,11 @@ async function createStudent() {
   const pin = generatePIN();
   const avatarSeed = window._pendingAvatarSeed || Math.floor(Math.random()*99999);
   const workspaceId = currentWorkspaceId() || 'main';
-  await window._set(window._push(fbRef('students57')), {
-    firstname: fn, lastname: ln, class: cls, pin, balance: bal,
+  await lagreNyElev57({
+    firstname: fn, lastname: ln, class: cls, balance: bal,
     loan: 0, savings: 0, fund_low: 0, fund_high: 0,
     avatarSeed, workspaceId, created: Date.now()
-  });
+  }, pin);
   document.getElementById('new-firstname').value = '';
   document.getElementById('new-lastname').value  = '';
   document.getElementById('new-balance').value   = '100';
@@ -630,6 +642,8 @@ async function confirmDeleteClass() {
     const updates = {};
     studentsInClass.forEach(s => {
       updates['students57/' + s.fbKey] = null;
+      updates[hemmeligSti('pins/' + s.fbKey)] = null;
+      updates[hemmeligSti('guardianCodes/' + s.fbKey)] = null;
       updates['transactions57/' + s.fbKey] = null;
     });
     // Frigjør klasselåsen for lærere som var koblet til denne klassen
@@ -892,15 +906,15 @@ async function createWholeClass() {
   const createdStudents = [];
   const wsForBulk = currentWorkspaceId() || 'main';
   await Promise.all(_bulkClassData.map(async function(s) {
-    await window._set(window._push(fbRef('students57')), {
+    await lagreNyElev57({
       firstname: s.firstname, lastname: s.lastname,
-      class: s.class, pin: s.pin,
+      class: s.class,
       balance: s.balance,
       loan: 0, savings: 0, fund_low: 0, fund_high: 0,
       avatarSeed: s.avatarSeed,
       workspaceId: wsForBulk,
       created: Date.now()
-    });
+    }, s.pin);
     createdStudents.push(s);
   }));
 
@@ -1410,7 +1424,11 @@ function openDeleteModal(fbKey, name) {
   document.getElementById('modal-delete-text').textContent = `Slett ${name}?`;
   document.getElementById('modal-delete').classList.add('open');
 }
-async function confirmDelete() { await window._remove(fbRef('students57/' + currentStudentId)); closeModal('modal-delete'); }
+async function confirmDelete() {
+  await window._update(fbRef('/'), { ['students57/' + currentStudentId]: null,
+    [hemmeligSti('pins/' + currentStudentId)]: null, [hemmeligSti('guardianCodes/' + currentStudentId)]: null });
+  closeModal('modal-delete');
+}
 
 function openPinModal(fbKey) {
   const s = window._students.find(x => x.fbKey === fbKey); if (!s) return;
@@ -1430,7 +1448,7 @@ async function confirmPinChange() {
     alertEl.innerHTML = '<div class="alert alert-error">⚠️ PIN må være nøyaktig 4 siffer.</div>';
     return;
   }
-  await window._update(fbRef('students57/' + currentStudentId), { pin: val });
+  await window._update(fbRef('/'), { [hemmeligSti('pins/' + currentStudentId)]: val, ['students57/' + currentStudentId + '/pin']: null });
   closeModal('modal-pin');
   alertEl.innerHTML = '';
 }
@@ -3478,11 +3496,13 @@ async function openGuardianLetters(){
       let c=wpRandomCode();
       while(usedNorm.has(_normCode(c))) c=wpRandomCode();
       usedNorm.add(_normCode(c));
-      upd['guardianCodes/'+s.fbKey]={code:c};
+      upd[hemmeligSti('guardianCodes/'+s.fbKey+'/code')]=c;
     }
   });
   if(Object.keys(upd).length) await window._update(fbRef('/'),upd);
-  const fresh=(await window._get(fbRef('guardianCodes'))).val()||{};
+  const fresh=Object.assign({},
+    (await window._get(fbRef('guardianCodes'))).val()||{},
+    (await window._get(fbRef(hemmeligSti('guardianCodes')))).val()||{});
   window._guardianCodes=fresh;
   // Rot-indeks: kode -> {classId, studentKey}, slik at foresattsida kan slå opp
   // hvilken klasse (scoped sti) en kode hører til. Skrives for ALLE valgte elever,

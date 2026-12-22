@@ -119,8 +119,12 @@ window._mlApen = () => Date.now() < _utloper;
   };
   window._mlKort = async (fbKey) =>
     (await httpsCallable(_fn,'elevKort')({ classId: window._CLASS_ID, fbKey })).data;
+  window._mlPin = {};   // PIN eleven selv tastet ved innlogging (leses aldri fra databasen)
+  window._mlSjekkPin = async (fbKey, pin) =>
+    (await httpsCallable(_fn,'elevSjekkPin')({ classId: window._CLASS_ID, fbKey, pin })).data;
   window._mlLogin = async (fbKey, pin) => {
     await httpsCallable(_fn,'elevLogin')({ classId: window._CLASS_ID, fbKey, pin });
+    window._mlPin[fbKey] = String(pin);
     _apen = true; _utloper = Date.now() + 8*3600*1000;
     _lyttere.forEach(_start);
     await Promise.race([

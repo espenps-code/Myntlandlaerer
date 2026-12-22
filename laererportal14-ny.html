@@ -89,8 +89,28 @@
   function startListeners() {
     const tid = window._currentTeacher?.fbKey;
 
+    // PIN-kodene ligger for seg (classes/<id>/secret), så elevene ikke kan lese dem.
+    window._pins = {};
+    const settPin = s => { const p = s._gammelPin ?? window._pins[s.fbKey]; if (p !== undefined) s.pin = p; };
+    const flyttet = new Set();
+    onValue(ref(db, 'classes/' + window._CLASS_ID + '/secret/pins'), snap => {
+      window._pins = snap.val() || {};
+      (window._students || []).forEach(settPin);
+      renderStudentTable();
+    }, () => {});
+
     onValue(ref(db, 'students14'), snap => {
-      const all = snap.val() ? Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})) : [];
+      const all = snap.val() ? Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k,_gammelPin:v.pin})) : [];
+      all.forEach(settPin);
+      // PIN-koder som fortsatt ligger på eleven, flyttes (én gang).
+      const flytt = {};
+      all.filter(s => s._gammelPin !== undefined && !flyttet.has(s.fbKey)).forEach(s => {
+        flyttet.add(s.fbKey);
+        flytt['classes/' + window._CLASS_ID + '/secret/pins/' + s.fbKey] = String(s._gammelPin);
+        flytt['students14/' + s.fbKey + '/pin'] = null;
+      });
+      if (window._CLASS_ID && Object.keys(flytt).length)
+        update(ref(db, '/'), flytt).catch(e => console.warn('Flytting av PIN feilet:', e.message));
       // Admin ser alle elever i students14 (ingen hvitliste — klassenavn er fritt).
       // Vanlige lærere ser kun elever der klassen matcher deres egen klasse.
       window._students = (window._currentTeacher?.role === 'admin')

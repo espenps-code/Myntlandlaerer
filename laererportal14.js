@@ -445,6 +445,8 @@ async function confirmDeleteClass() {
     const updates = {};
     studentsInClass.forEach(s => {
       updates['students14/' + s.fbKey] = null;
+      updates[hemmeligSti('pins/' + s.fbKey)] = null;
+      updates[hemmeligSti('guardianCodes/' + s.fbKey)] = null;
       updates['transactions14/' + s.fbKey] = null;
       updates['savings14/' + s.fbKey] = null;
     });
@@ -593,6 +595,18 @@ function rerollAvatar() {
   renderPortalAvatarPreview(s);
 }
 
+// PIN og foresattkoder lagres for seg, så elevene ikke kan lese dem.
+function hemmeligSti(sti) { return 'classes/' + window._CLASS_ID + '/secret/' + sti; }
+
+// Ny elev: opplysningene og PIN-en lagres samtidig, hver for seg.
+async function lagreNyElev14(elev, pin) {
+  const ny = window._push(fbRef('students14'));
+  await window._update(fbRef('/'), {
+    ['students14/' + ny.key]: elev,
+    [hemmeligSti('pins/' + ny.key)]: String(pin)
+  });
+}
+
 function generatePIN() { return String(Math.floor(1000 + Math.random() * 9000)); }
 
 async function createStudent() {
@@ -605,10 +619,10 @@ async function createStudent() {
   if (!fn || !ln) { alertEl.innerHTML = '<div class="alert alert-error">⚠️ Klikk «🎲 Generer navn + avatar» for å lage et fiktivt navn først.</div>'; return; }
   const pin = generatePIN();
   const avatarSeed = window._pendingAvatarSeed || Math.floor(Math.random()*99999);
-  await window._set(window._push(fbRef('students14')), {
-    firstname:fn, lastname:ln, class:cls, pin, balance:bal,
+  await lagreNyElev14({
+    firstname:fn, lastname:ln, class:cls, balance:bal,
     avatarSeed, created:Date.now()
-  });
+  }, pin);
   document.getElementById('new-firstname').value = '';
   document.getElementById('new-lastname').value  = '';
   document.getElementById('new-balance').value   = '50';
@@ -775,12 +789,12 @@ async function createWholeClass() {
   // Write all to Firebase in parallel
   const createdStudents = [];
   await Promise.all(_bulkClassData.map(async function(s) {
-    await window._set(window._push(fbRef('students14')), {
+    await lagreNyElev14({
       firstname: s.firstname, lastname: s.lastname,
-      class: s.class, pin: s.pin,
+      class: s.class,
       balance: s.balance, avatarSeed: s.avatarSeed,
       created: Date.now()
-    });
+    }, s.pin);
     createdStudents.push(s);
   }));
 
@@ -1164,7 +1178,11 @@ function openDeleteModal(fbKey, name) {
   document.getElementById('modal-delete-text').textContent = `Er du sikker på at du vil slette ${name}?`;
   document.getElementById('modal-delete').classList.add('open');
 }
-async function confirmDelete() { await window._remove(fbRef('students14/' + currentStudentId)); closeModal('modal-delete'); }
+async function confirmDelete() {
+  await window._update(fbRef('/'), { ['students14/' + currentStudentId]: null,
+    [hemmeligSti('pins/' + currentStudentId)]: null, [hemmeligSti('guardianCodes/' + currentStudentId)]: null });
+  closeModal('modal-delete');
+}
 
 // ══════════════════════════════════════════════════════════
 // GROCERIES

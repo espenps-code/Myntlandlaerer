@@ -440,7 +440,7 @@
   function checkPin() {
     var s = freshStudent(shopStudent());
     if (!s || !pinPending) { window.aukPinCancel(); return; }
-    if (String(pinBuf) !== String(s.pin)) {
+    if (String(pinBuf) !== String(window.minPin(s))) {
       document.getElementById('auk-pin-err').textContent = '❌ Feil PIN – prøv igjen';
       pinBuf = ''; pinDots(); return;
     }
@@ -546,7 +546,7 @@
       window.checkCartPin = function () {
         try {
           var s = freshStudent(shopStudent());
-          if (s && String(_cartPin) === String(s.pin)) {
+          if (s && String(_cartPin) === String(window.minPin(s))) {
             var held = committed(s.fbKey, null);
             var total = (_shopCart || []).reduce(function (t, x) { return t + (x.price || 0); }, 0);
             var bal = s.balance || 0;
@@ -568,7 +568,7 @@
       window.confirmPurchase = function () {
         try {
           var s = window._currentStudent;
-          if (s && _pendingPurchase && String(_buyPin) === String(s.pin)) {
+          if (s && _pendingPurchase && String(_buyPin) === String(window.minPin(s))) {
             var held = committed(s.fbKey, null);
             var bal = s.balance || 0;
             if (held > 0 && bal - _pendingPurchase.price < held) {

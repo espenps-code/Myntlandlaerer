@@ -383,7 +383,7 @@ async function fgLogin(){
     const r=await window._mlForesatt(code);
     window._fgClassId=r.classId;
     _studentKey=r.studentKey;
-    try{ const gc=(await window._get(fgRef('guardianCodes/'+_studentKey))).val(); _guardianLastSeen=(gc&&gc.lastSeen)||0; }catch(e){ _guardianLastSeen=0; }
+    try{ const gc=(await window._get(fgRef('classes/'+window._fgClassId+'/secret/guardianCodes/'+_studentKey))).val(); _guardianLastSeen=(gc&&gc.lastSeen)||0; }catch(e){ _guardianLastSeen=0; }
     startGuardian();
   }catch(e){
     console.error(e);
@@ -406,7 +406,7 @@ function startGuardian(){
   window.scrollTo(0,0);
   _fgView='trapp';
   // Lagre dette besøket som «sist sett» – brukes til oppsummeringen neste gang.
-  window._update(fgRef('guardianCodes/'+_studentKey),{lastSeen:Date.now()}).catch(()=>{});
+  window._update(fgRef('classes/'+window._fgClassId+'/secret/guardianCodes/'+_studentKey),{lastSeen:Date.now()}).catch(()=>{});
   window._onValue(fgRef('students57/'+_studentKey),snap=>{
     _student=snap.val();
     if(_student) document.getElementById('fg-student-name').textContent=
