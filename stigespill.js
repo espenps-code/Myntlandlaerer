@@ -129,28 +129,11 @@ async function verifyPin(student, pin) {
   }
 }
 
-// Sett inn mynter: oppdater saldo (transaksjon) + logg + dagsteller
-async function depositCoins(student, amount) {
+// Sett inn mynter: banken på serveren sjekker dagstaket, setter inn og fører kontoutskriften.
+// Returnerer { belop, saldo }. Beløpet kan være mindre enn spillet ba om.
+async function depositCoins(student, amount, runde) {
   await waitForFirebase();
-  const balanceRef = window._ref(window._db, student.node + '/' + student.id + '/balance');
-  const result = await window._runTransaction(balanceRef, (current) => (current || 0) + amount);
-  if (!result.committed) throw new Error('Transaksjonen ble avbrutt');
-  const newBalance = result.snapshot.val();
-
-  const txNode = student.node.replace('students', 'transactions');
-  try {
-    await window._set(
-      window._push(window._ref(window._db, txNode + '/' + student.id)),
-      { type: 'income', icon: '🎲', desc: 'Myntstigen – stigespill', amount: amount, ts: Date.now() }
-    );
-  } catch (e) { console.warn('[Myntstigen] Kunne ikke logge transaksjonen:', e); }
-
-  try {
-    const earnedSoFar = await loadEarnedToday(student);
-    await recordEarnedToday(student, earnedSoFar + amount);
-  } catch (e) { console.warn('[Myntstigen] Kunne ikke oppdatere dagens opptjening:', e); }
-
-  return newBalance;
+  return window._mlBank({ op: 'spill', spill: 'myntstigen', belop: amount, runde: runde, fbKey: student.id });
 }
 
 /* ── Policy: deler Myntjakten-bryteren (av/på + dagstak) ────── */
@@ -160,14 +143,15 @@ function policyKeyForStudent(student) {
   if (student.node.endsWith('57')) return 'myntjakten57';
   return null;
 }
+const SPILL_MAKS_DAG = 500;   // samme som SPILL_MAKS_DAG i functions/bankregler.js
 async function loadMyntjaktenPolicy(student) {
   const key = policyKeyForStudent(student);
   if (!key) return { enabled: true, dailyMax: 0 };
   try {
     const snap = await window._get(window._ref(window._db, 'settings/' + key));
     const val = snap.val();
-    if (!val) return { enabled: true, dailyMax: 0 };
-    return { enabled: val.enabled !== false, dailyMax: parseInt(val.dailyMax) || 0 };
+    if (!val) return { enabled: true, dailyMax: SPILL_MAKS_DAG };
+    return { enabled: val.enabled !== false, dailyMax: parseInt(val.dailyMax) || SPILL_MAKS_DAG };
   } catch (e) {
     console.warn('[Myntstigen] Kunne ikke laste policy:', e);
     return { enabled: true, dailyMax: 0 };
@@ -184,14 +168,6 @@ async function loadEarnedToday(student) {
     if (!val || val.date !== todayKey()) return 0;
     return parseInt(val.earned) || 0;
   } catch (e) { return 0; }
-}
-async function recordEarnedToday(student, totalEarnedToday) {
-  try {
-    await window._update(
-      window._ref(window._db, student.node + '/' + student.id),
-      { myntjaktenToday: { date: todayKey(), earned: totalEarnedToday } }
-    );
-  } catch (e) { console.warn('[Myntstigen] Kunne ikke logge dagens opptjening:', e); }
 }
 async function applyPolicyToAmount(student, requestedAmount) {
   if (window._mlFerie) return { allowed: false, amount: 0, reason: 'Myntland har ferie, så myntene går ikke inn på kontoen nå. Men du kan fortsatt spille!' };
@@ -484,7 +460,7 @@ function addCardPlayer() {
    ─────────────────────────────────────────────────────────── */
 function startGame() {
   if (game.players.length < 2) return;
-  game.players.forEach(p => { p.pos = 1; p.coins = 0; p.skip = 0; p.deposited = false; });
+  game.players.forEach(p => { p.pos = 1; p.coins = 0; p.skip = 0; p.deposited = false; p.runde = null; });
   game.current = 0; game.over = false; game.busy = false; game.started = true;
   game.pendingMove = null; game.count = null;
   resetTurnControls();
@@ -865,8 +841,8 @@ function startDeposit(player) {
         toast(policy.reason);
         return;
       }
-      const amount = policy.amount;
-      await depositCoins(player.student, amount);
+      if (!player.runde) player.runde = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      const amount = (await depositCoins(player.student, policy.amount, player.runde)).belop;
       player.deposited = true;
       SFX.coin();
       hideOverlay('overlay-pin');
@@ -880,7 +856,7 @@ function startDeposit(player) {
 }
 
 function resetForReplay() {
-  game.players.forEach(p => { p.pos = 1; p.coins = 0; p.skip = 0; p.deposited = false; });
+  game.players.forEach(p => { p.pos = 1; p.coins = 0; p.skip = 0; p.deposited = false; p.runde = null; });
   game.current = 0; game.over = false; game.busy = false; game.pendingMove = null; game.count = null;
   resetTurnControls();
   genAmounts(); renderBoard(); renderPawns(); renderStatus(); updateTurnUI(); miniLog('');

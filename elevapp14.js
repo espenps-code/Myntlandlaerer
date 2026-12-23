@@ -417,12 +417,6 @@ function fmtDate(ts) {
   return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + ' ' + d.toLocaleTimeString('no',{hour:'2-digit',minute:'2-digit'});
 }
 
-async function saveTransaction(studentFbKey, tx) {
-  // tx = { type, icon, desc, amount, ts }
-  if (!window._push || !window._set || !window._ref || !window._db) return;
-  const r = window._push(window._ref(window._db, 'transactions14/' + studentFbKey));
-  await window._set(r, tx);
-}
 
 async function loadTransactions(studentFbKey) {
   if (!window._get || !window._ref || !window._db) return;
@@ -1646,40 +1640,18 @@ async function nextQuestion() {
 
 async function finishQuiz() {
   document.getElementById('quiz-overlay').classList.remove('open');
-  const earned   = quizCorrect * 20;
-  const s        = window._currentStudent;
-  const weekKey  = getWeekKey();
-
-  // Track total correct quiz answers for Quizmester badge
-  const prevQuizTotal = s.quizCorrectTotal || 0;
-  const newQuizTotal  = prevQuizTotal + quizCorrect;
-
-  // Update balance + mark quiz done for this week + update quiz total
-  const newBal = s.balance + earned;
-  await window._update(window._ref(window._db,'students14/'+s.fbKey), {
-    balance: newBal,
-    quizWeek: weekKey,
-    quizCorrectTotal: newQuizTotal
-  });
-  // Oppdater BEGGE – currentStudent og allStudents-innslaget – for å unngå race
-  window._currentStudent.balance          = newBal;
-  window._currentStudent.quizWeek         = weekKey;
-  window._currentStudent.quizCorrectTotal = newQuizTotal;
-  const idx14 = window._allStudents.findIndex(x => x.fbKey === s.fbKey);
-  if (idx14 !== -1) {
-    window._allStudents[idx14].balance          = newBal;
-    window._allStudents[idx14].quizWeek         = weekKey;
-    window._allStudents[idx14].quizCorrectTotal = newQuizTotal;
-  }
-  document.getElementById('customer-balance').textContent = newBal;
-
-  // Save transaction
-  if (earned > 0) {
-    const tx = { type:'income', icon:'🧠', desc:`Økonomiquiz – ${quizCorrect}/5 riktige`, amount:earned, ts:Date.now() };
-    await saveTransaction(s.fbKey, tx);
-    transactions.unshift(tx);
-    renderTransactions();
-  }
+  const s = window._currentStudent;
+  if (!s) return;
+  // Serveren betaler ut og passer på at quizen bare teller én gang i uka.
+  let svar;
+  try { svar = await window._mlBank({ op: 'quiz', riktige: quizCorrect, fbKey: s.fbKey }); }
+  catch (e) { playErrorBeep(); showSuccess('😕', 'Quizen ble ikke lagret', '', window._mlFeil(e)); return; }
+  const earned = svar.belop;
+  Object.assign(s, svar.felt);
+  const i14 = (window._allStudents || []).findIndex(x => x.fbKey === s.fbKey);
+  if (i14 !== -1) Object.assign(window._allStudents[i14], svar.felt);
+  document.getElementById('customer-balance').textContent = svar.saldo;
+  if (svar.linje) { transactions.unshift(svar.linje); renderTransactions(); }
 
   // Show result screen
   const pct = quizCorrect / quizQuestions.length;

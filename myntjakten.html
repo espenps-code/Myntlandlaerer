@@ -88,7 +88,6 @@
   window._set = set;
   window._update = update;
   window._push = push;
-  window._runTransaction = runTransaction;
 
   // Anonym innlogging – same som elevappen. Utan dette nektar reglane
   // all lesing/skriving av klassedata (PERMISSION_DENIED).
@@ -101,6 +100,8 @@
     window._mlFerie = (inn && inn.ferie) || null;   // siste feriedag, hvis læreren har satt spillet på pause
     return inn;
   };
+  window._mlBank = async (data) =>
+    (await httpsCallable(_fn,'bank')({ classId: window._CLASS_ID, ...data })).data;
 
   try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
 
@@ -3248,10 +3249,8 @@ async function verifyPin(student, pin) {
 // ───────────────────────────────────────────────────────────────────────
 // FUNKSJON 3 — SETT INN MYNTER
 // ───────────────────────────────────────────────────────────────────────
-// Legger `amount` mynter til elevens balance via en transaksjon for å
-// unngå race conditions. Logger også transaksjonen til transactions14/57
-// så den dukker opp i elevens transaksjonsoversikt — samme format som
-// lærerportalen bruker (type='income', amount>0, ts).
+// Ber banken på serveren (functions/index.js → betalSpill) sette inn myntene.
+// Appen skriver aldri saldoen selv.
 // Returnerer den nye saldoen.
 async function depositCoins(student, amount) {
   if (DEMO_MODE) {
@@ -3265,48 +3264,12 @@ async function depositCoins(student, amount) {
 
   await waitForFirebase();
 
-  // 1) Oppdater saldo med transaksjon (sikker mot samtidige endringer)
-  const balanceRef = window._ref(window._db, student.node + '/' + student.id + '/balance');
-  const result = await window._runTransaction(balanceRef, (current) => {
-    return (current || 0) + amount;
-  });
-  if (!result.committed) {
-    throw new Error('Transaksjonen ble avbrutt');
-  }
-  const newBalance = result.snapshot.val();
-
-  // 2) Logg transaksjonen til transactions{14|57}/{fbKey} så det vises
-  //    i elevens transaksjonsoversikt. Ikke kritisk hvis det feiler —
-  //    saldoen er uansett oppdatert.
-  // Mappe students14 → transactions14, students57 → transactions57
-  const txNode = student.node.replace('students', 'transactions');
-  try {
-    await window._set(
-      window._push(window._ref(window._db, txNode + '/' + student.id)),
-      {
-        type: 'income',
-        icon: '🧮',
-        desc: 'Myntjakten – hoderegning',
-        amount: amount,
-        ts: Date.now()
-      }
-    );
-  } catch (e) {
-    console.warn('[Myntjakten] Kunne ikke logge transaksjonen:', e);
-  }
-
-  // 3) Oppdater dagens opptjening (for dagstak-håndhevelse). Vi leser
-  //    først for å unngå å overskrive et nyere tall hvis to runder
-  //    havner her samtidig — det er ikke perfekt mot race conditions,
-  //    men godt nok i et klasserom.
-  try {
-    const earnedSoFar = await loadEarnedToday(student);
-    await recordEarnedToday(student, earnedSoFar + amount);
-  } catch (e) {
-    console.warn('[Myntjakten] Kunne ikke oppdatere dagens opptjening:', e);
-  }
-
-  return newBalance;
+  // Serveren sjekker dagstaket, setter inn myntene og fører kontoutskriften.
+  // Den kan gi mindre enn det spillet ba om, så beløpet på kvitteringen hentes fra svaret.
+  const svar = await window._mlBank({ op: 'spill', spill: 'myntjakten', belop: amount,
+    runde: depositState.runde, fbKey: student.id });
+  depositState.pendingAmount = svar.belop;
+  return svar.saldo;
 }
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -3318,7 +3281,8 @@ async function depositCoins(student, amount) {
 // ═══════════════════════════════════════════════════════════════════════
 // Læreren styrer to ting fra lærerportalen:
 //   1) enabled  — om elevene i det hele tatt kan tjene mynter via spillet
-//   2) dailyMax — hvor mye en enkelt elev kan tjene per dag (0 = ingen grense)
+//   2) dailyMax — hvor mye en enkelt elev kan tjene per dag (0 = vanlig tak, 500)
+// Serveren har siste ord. Sjekken her er bare for å gi eleven beskjed tidlig.
 //
 // Vi sjekker reglene FØR PIN spørres om, så eleven slipper å taste PIN
 // for så å få nei. Hvis taket er delvis nådd (har tjent 25 av 50), settes
@@ -3335,8 +3299,9 @@ function policyKeyForStudent(student) {
 }
 
 // Hent gjeldende policy for elevens trinn fra Firebase.
-// Default: { enabled: true, dailyMax: 0 } — bakoverkompatibelt med
+// Default: { enabled: true, dailyMax: 500 } — bakoverkompatibelt med
 // tidligere datasett der innstillingen ikke fantes.
+const SPILL_MAKS_DAG = 500;   // samme som SPILL_MAKS_DAG i functions/bankregler.js
 async function loadMyntjaktenPolicy(student) {
   const key = policyKeyForStudent(student);
   if (!key) return { enabled: true, dailyMax: 0 };
@@ -3348,10 +3313,10 @@ async function loadMyntjaktenPolicy(student) {
   try {
     const snap = await window._get(window._ref(window._db, 'settings/' + key));
     const val = snap.val();
-    if (!val) return { enabled: true, dailyMax: 0 };
+    if (!val) return { enabled: true, dailyMax: SPILL_MAKS_DAG };
     return {
       enabled: val.enabled !== false,
-      dailyMax: parseInt(val.dailyMax) || 0
+      dailyMax: parseInt(val.dailyMax) || SPILL_MAKS_DAG
     };
   } catch (e) {
     console.warn('[Myntjakten] Kunne ikke laste policy:', e);
@@ -3392,36 +3357,6 @@ async function loadEarnedToday(student) {
     return parseInt(val.earned) || 0;
   } catch (e) {
     return 0;
-  }
-}
-
-// Logg ny opptjening — settes alltid med dagens dato. Hvis lagret dato
-// ikke matcher i dag, overskrives feltet (det er ikke en logg, bare en
-// teller for inneværende dag).
-async function recordEarnedToday(student, totalEarnedToday) {
-  if (DEMO_MODE) {
-    const key = 'myntjakten-earned-' + student.id;
-    try {
-      localStorage.setItem(key, JSON.stringify({
-        date: todayKey(),
-        earned: totalEarnedToday
-      }));
-    } catch (e) { /* ignore */ }
-    return;
-  }
-
-  try {
-    await window._update(
-      window._ref(window._db, student.node + '/' + student.id),
-      {
-        myntjaktenToday: {
-          date: todayKey(),
-          earned: totalEarnedToday
-        }
-      }
-    );
-  } catch (e) {
-    console.warn('[Myntjakten] Kunne ikke logge dagens opptjening:', e);
   }
 }
 
@@ -3480,6 +3415,7 @@ const depositState = {
   pinBuffer: '',
   pendingAmount: 0,
   alreadyDeposited: false,  // hindre dobbelt-innskudd
+  runde: null,              // merkelapp for runden, så serveren betaler den bare én gang
   mode: 'deposit'            // 'deposit' eller 'login'
 };
 
@@ -3675,7 +3611,7 @@ async function handleStudentLookup(idText) {
         showDepositSuccess(newBalance);
       } catch (e) {
         console.error(e);
-        showDepositError('Innskudd feilet', 'Mynter er ikke satt inn. Prøv igjen.');
+        visInnskuddFeil(e);
       }
       return;
     }
@@ -3820,7 +3756,7 @@ async function submitPin() {
     showDepositSuccess(newBalance);
   } catch (e) {
     console.error(e);
-    showDepositError('Innskudd feilet', 'Mynter er ikke satt inn. Prøv igjen.');
+    visInnskuddFeil(e);
   }
 }
 
@@ -3838,6 +3774,20 @@ function showDepositSuccess(newBalance) {
   status.style.display = '';
   document.getElementById('btn-deposit').disabled = true;
   document.getElementById('btn-deposit').textContent = '✅ Satt inn';
+}
+
+// Banken sa nei. Er enheten ikke lenger logget inn som eleven, må PIN tastes på nytt.
+function visInnskuddFeil(e) {
+  const kode = String((e && e.code) || '');
+  if (kode.includes('permission-denied')) {
+    try { sessionStorage.removeItem(FRESH_AUTH_KEY); } catch (_) {}
+    depositState.pinBuffer = '';
+    updatePinDisplay();
+    goToStep('pin');
+  } else if (kode.includes('failed-precondition')) {
+    document.getElementById('policy-blocked-text').innerHTML = coinHtml(esc(e.message));
+    goToStep('policy-blocked');
+  } else showDepositError('Innskudd feilet', 'Mynter er ikke satt inn. Prøv igjen.');
 }
 
 function showDepositError(title, text) {
@@ -3877,7 +3827,7 @@ function bindDepositModal() {
         showDepositSuccess(newBalance);
       } catch (e) {
         console.error(e);
-        showDepositError('Innskudd feilet', 'Mynter er ikke satt inn. Prøv igjen.');
+        visInnskuddFeil(e);
       }
       return;
     }
@@ -3892,6 +3842,7 @@ function bindDepositModal() {
 // Hooks som kalles fra startGame og endGame i hovedkoden
 function onGameStartedHook() {
   depositState.alreadyDeposited = false;
+  depositState.runde = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const banner = document.getElementById('bank-status');
   if (banner) {
     banner.style.display = 'none';

@@ -85,98 +85,8 @@ function getLocked57(s) {
     : (s.savings || 0);
 }
 
-async function checkAndPaySavingsInterest57(s) {
-  if (!s || !s.fbKey) return;
-  // ⚠️ AVSLÅTT: Sparerenten i 5.–7. håndteres nå UTELUKKENDE av nattjobben
-  // (cron.mjs → payWeeklySavingsInterest57), som bruker nøyaktig samme
-  // dag-vektede modell og fører transaksjonen «Sparerente (X%)». Appen
-  // betalte tidligere rente i tillegg, noe som ga skjult dobbel utbetaling i
-  // saldoen. Innskudd/uttak vedlikeholder fortsatt savingsLocked/savingsPending
-  // selv, så modellen forblir korrekt – vi returnerer bare her.
-  return;
-  // --- gammel logikk under (kjøres aldri) -----------------------------------
-  const totalSavings = s.savings || 0;
-  const now = Date.now();
-  const lastMon = lastMondayTs57(now);
-  const lastPaid = s.lastInterestPaid || 0;
-  const initialLocked = getLocked57(s);
-  const initialPending = normPending57(s.savingsPending);
-  const needsMigration = (s.savingsLocked === undefined || s.savingsLocked === null);
-
-  // Hvis ingenting å gjøre og ingen migrasjon, returner
-  if (lastPaid >= lastMon) {
-    if (needsMigration && totalSavings > 0) {
-      // Skriv migrert state én gang så fremtidige innskudd/uttak har feltene
-      const upd = { savingsLocked: initialLocked, savingsPending: initialPending };
-      patchStudent(s.fbKey, upd);
-      try { await window._update(fbRef('students57/'+s.fbKey), upd); } catch(e){}
-    }
-    return;
-  }
-  if (totalSavings <= 0 && !needsMigration) {
-    // Bare oppdater lastInterestPaid så vi ikke prøver igjen samme mandag
-    const upd = { lastInterestPaid: lastMon };
-    patchStudent(s.fbKey, upd);
-    try { await window._update(fbRef('students57/'+s.fbKey), upd); } catch(e){}
-    return;
-  }
-
-  // Antall mandager å utbetale (1 normalt, flere ved langt fravær)
-  let weeksToPay = 1;
-  if (lastPaid > 0) {
-    const lastPaidMon = lastMondayTs57(lastPaid);
-    weeksToPay = Math.round((lastMon - lastPaidMon) / (7 * MS_PER_DAY_57));
-    if (weeksToPay < 1) weeksToPay = 1;
-    if (weeksToPay > 8) weeksToPay = 8;
-  }
-
-  const rate = getSavingsRate();
-  let lockedBal = initialLocked;
-  let pending = [...initialPending];
-  let totalInterestPaid = 0;
-
-  for (let i = 0; i < weeksToPay; i++) {
-    const mondayTs = lastMon - (weeksToPay - 1 - i) * 7 * MS_PER_DAY_57;
-    // Full ukerente på låst saldo
-    let interestThisMonday = Math.floor(lockedBal * rate);
-    // Dagsrente på ventende innskudd (kun for første mandag vi utbetaler)
-    if (i === 0 && pending.length) {
-      for (const dep of pending) {
-        const days = Math.max(0, Math.min(7, Math.floor((mondayTs - (dep.ts||0)) / MS_PER_DAY_57)));
-        const depInterest = Math.floor((dep.amount||0) * rate * (days/7));
-        interestThisMonday += depInterest;
-      }
-    }
-    if (interestThisMonday <= 0 && lockedBal <= 0 && pending.length === 0) break;
-
-    // Etter mandag: pending låses inn + rente legges til låst saldo
-    const pendingSum = pending.reduce((acc, d) => acc + (d.amount||0), 0);
-    lockedBal = lockedBal + pendingSum + interestThisMonday;
-    pending = [];
-
-    if (interestThisMonday > 0) {
-      totalInterestPaid += interestThisMonday;
-      const rentePct = Math.round(rate * 100);
-      const renteDesc = 'Sparerente (' + rentePct + '%)';
-      try { await saveTx(s.fbKey, 'income', '✨', renteDesc, interestThisMonday); } catch(e){}
-      transactions.unshift({ type:'income', icon:'✨', desc:renteDesc, amount:interestThisMonday, ts:mondayTs });
-    }
-  }
-
-  const newSavings = lockedBal + pending.reduce((acc, d) => acc + (d.amount||0), 0);
-  const upd = {
-    savings: newSavings,
-    savingsLocked: lockedBal,
-    savingsPending: pending,
-    lastInterestPaid: lastMon
-  };
-  if (totalInterestPaid > 0) {
-    upd.badgeSavingsEarned = (s.badgeSavingsEarned || 0) + totalInterestPaid;
-  }
-  patchStudent(s.fbKey, upd);
-  try { await window._update(fbRef('students57/'+s.fbKey), upd); } catch(e){ console.log('Sparerente-write feilet:', e.message); }
-  refreshAllDisplays();
-  renderTransactions();
+async function checkAndPaySavingsInterest57() {
+  // Sparerenten betales bare av nattjobben på serveren (payWeeklySavingsInterest57).
 }
 
 // ── SCREENS ────────────────────────────────────────────────────────────────
@@ -581,6 +491,12 @@ function apPlanPanels(plan,steps,cur,sel,leadLocked){
   }
   return mal+krav+tail;
 }
+// Lagrer framgang. Sier fra hvis enheten ikke lenger er logget inn som denne eleven
+// (innloggingen er utløpt, eller en annen elev har logget inn på samme iPad).
+async function apLagre(sti,verdi){
+  try{await window._update(fbRef(sti),verdi);}
+  catch(e){showSuccess('🔒','Ble ikke lagret','','Logg ut, og logg inn med kortet ditt på nytt.');}
+}
 async function apToggleCheck(reqIdx){
   const sk=window._currentStudent?.fbKey; if(!sk||!_apPlanKey) return;
   const pr=apProgress(_apPlanKey);
@@ -593,23 +509,23 @@ async function apToggleCheck(reqIdx){
     // (ikke i checks) – læreren må betale ut manuelt.
     if(!isBon || ssT.checks?.[reqIdx] || ssT.bonusExtraPaidReqs?.[reqIdx]) return;
     const lateCur=!!(ssT.lateBonusChecks?.[reqIdx]);
-    await window._update(fbRef('workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx+'/lateBonusChecks'),
+    await apLagre('workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx+'/lateBonusChecks',
       { [reqIdx]: lateCur?null:true });
     return;
   }
   if(_apStepIdx!==(pr.current||0)) return;   // bare aktivt trinn
   const cur=!!(ssT.checks?.[reqIdx]);
   if(isBon && !cur && !apRequiredDone(stepT.reqs,ssT.checks)) return; // bonus låst til de vanlige er gjort
-  await window._update(
-    fbRef('workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx+'/checks'),
+  await apLagre(
+    'workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx+'/checks',
     { [reqIdx]: !cur });
   // apRefresh skjer via onValue-lytteren
 }
 // Eleven bekrefter at læringsmålene er lest → arbeidskravene vises.
 async function apMarkGoalsRead(){
   const sk=window._currentStudent?.fbKey; if(!sk||!_apPlanKey) return;
-  await window._update(
-    fbRef('workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx),
+  await apLagre(
+    'workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx,
     { goalsRead:true });
 }
 // Eleven scanner lærerens generelle godkjennings-QR (se handleRegisteredQr).
@@ -948,7 +864,6 @@ function fmtDate(ts){
   if (wasYesterday) return 'I går ' + d.toLocaleTimeString('no', {hour:'2-digit', minute:'2-digit'});
   return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0');
 }
-async function saveTx(sk,type,icon,desc,amount){if(!window._push||!window._set)return;await window._set(window._push(fbRef('transactions57/'+sk)),{type,icon,desc,amount,ts:Date.now()});}
 async function loadTransactions(sk){
   if(!window._get)return;
   try{const snap=await window._get(fbRef('transactions57/'+sk));transactions=snap.val()?Object.values(snap.val()).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,30):[];renderTransactions();}catch(e){}
@@ -2336,14 +2251,15 @@ function answerQ(c){
 async function nextQ(){quizIdx++;if(quizIdx<quizQs.length)showQuizQ();else await finishQuiz();}
 async function finishQuiz(){
   document.getElementById('quiz-overlay').classList.remove('open');
-  const earned=quizOk*20;const s=window._currentStudent;
-  const prevTotal = s.quizCorrectTotal || 0;
-  const newTotal = prevTotal + quizOk;
-  const newBal=(s.balance||0)+earned;
-  await window._update(fbRef('students57/'+s.fbKey),{balance:newBal,quizWeek:getWeekKey(),quizCorrectTotal:newTotal});
-  patchStudent(s.fbKey,{balance:newBal,quizWeek:getWeekKey(),quizCorrectTotal:newTotal});
+  const s=window._currentStudent;if(!s)return;
+  // Serveren betaler ut og passer på at quizen bare teller én gang i uka.
+  let svar;
+  try{svar=await window._mlBank({op:'quiz',riktige:quizOk,fbKey:s.fbKey});}
+  catch(e){showSuccess('😕','Quizen ble ikke lagret','',window._mlFeil(e));return;}
+  const earned=svar.belop;
+  patchStudent(s.fbKey,svar.felt);
+  if(svar.linje){transactions.unshift(svar.linje);renderTransactions();}
   refreshAllDisplays();
-  if(earned>0){const tx={type:'income',icon:'🧠',desc:`Quiz – ${quizOk}/5 riktige`,amount:earned,ts:Date.now()};await saveTx(s.fbKey,'income','🧠',tx.desc,earned);transactions.unshift(tx);renderTransactions();}
   const pct=quizOk/quizQs.length;
   document.getElementById('qr-emoji').textContent=pct===1?'🏆':pct>=.6?'🌟':'💪';
   document.getElementById('qr-title').textContent=pct===1?'Perfekt!':pct>=.6?'Bra!':'Øv videre!';

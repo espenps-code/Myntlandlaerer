@@ -86,7 +86,6 @@
   window._set = set;
   window._update = update;
   window._push = push;
-  window._runTransaction = runTransaction;
 
   // Anonym innlogging – same som elevappen. Utan dette nektar reglane
   // all lesing/skriving av klassedata (PERMISSION_DENIED).
@@ -99,6 +98,8 @@
     window._mlFerie = (inn && inn.ferie) || null;   // siste feriedag, hvis læreren har satt spillet på pause
     return inn;
   };
+  window._mlBank = async (data) =>
+    (await httpsCallable(_fn,'bank')({ classId: window._CLASS_ID, ...data })).data;
 
   try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
 

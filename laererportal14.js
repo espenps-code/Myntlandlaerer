@@ -2851,7 +2851,7 @@ async function saveMyntjakten14Settings() {
   const dailyMax = parseInt(document.getElementById('myntjakten14-daily-max').value);
 
   if (isNaN(dailyMax) || dailyMax < 0 || dailyMax > 9999) {
-    alertEl.innerHTML = '<div class="alert alert-error">⚠️ Dagstak må være et tall mellom 0 og 9999 (0 = ingen grense).</div>';
+    alertEl.innerHTML = '<div class="alert alert-error">⚠️ Dagstak må være et tall mellom 0 og 9999 (0 = vanlig tak på 500).</div>';
     return;
   }
 
@@ -2884,7 +2884,7 @@ async function saveMyntjakten14Settings() {
     const status = (enabled
       ? (dailyMax > 0
           ? `✅ Lagret. Elevene kan tjene opp til 🪙 ${dailyMax} per dag via spillene.`
-          : '✅ Lagret. Ingen dagstak — elevene kan tjene fritt.')
+          : '✅ Lagret. Vanlig tak: elevene kan tjene opp til 🪙 500 per dag via spillene.')
       : '✅ Lagret. Opptjening via spillene er slått av.') + levelNote;
     alertEl.innerHTML = '<div class="alert alert-success">' + status + '</div>';
     setTimeout(() => alertEl.innerHTML = '', 3500);

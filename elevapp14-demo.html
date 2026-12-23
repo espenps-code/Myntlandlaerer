@@ -291,7 +291,43 @@ const Bankregler = (function () {
     return { forlenget };
   }
 
-  return { skattesats, inntekt, hendelse, fordelSkatt, merker, aaBetale, trekkFaktura, fakturaLinje, erBonus, kravFerdig, trinnBonus, bud,
+  // ── Ukas quiz og spillene ──
+  // Uka eleven er i, på samme form som appen bruker (2026-W52). dag = 'ÅÅÅÅ-MM-DD' i norsk tid.
+  function ukeNokkel(dag) {
+    const d = new Date(dag + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 3 - (d.getUTCDay() + 6) % 7);          // torsdagen bestemmer året
+    const aar = d.getUTCFullYear(), nyttaar = Date.UTC(aar, 0, 1);
+    return `${aar}-W${String(1 + Math.floor((d - nyttaar) / DAG_MS / 7)).padStart(2, '0')}`;
+  }
+  const QUIZ_SPORSMAL = 5, QUIZ_MYNTER = 20;
+  function quiz(s, riktige, uke) {
+    if (s.quizWeek === uke) stopp('Du har allerede tatt quizen denne uka. Ny quiz kommer på mandag.');
+    const belop = riktige * QUIZ_MYNTER;
+    s.quizWeek = uke;
+    s.quizCorrectTotal = tall(s.quizCorrectTotal) + riktige;
+    s.balance = tall(s.balance) + belop;
+    return { belop };
+  }
+  // Har læreren ikke satt noe dagstak (0), gjelder dette, så ingen kan be om uendelig mange mynter.
+  const SPILL_MAKS_DAG = 500;
+  function spill(s, belop, valgt, dag, runde) {
+    valgt = valgt || {};
+    const iDag = s.myntjaktenToday && s.myntjaktenToday.date === dag ? s.myntjaktenToday : {};
+    // Samme runde sendt to ganger (f.eks. etter nettbrudd) betales bare én gang.
+    if (runde && iDag.runde === runde) return { belop: tall(iDag.sist), gjentatt: true };
+    if (valgt.enabled === false) stopp('Læreren har slått av opptjening i spillene akkurat nå.');
+    const tak = tall(valgt.dailyMax) > 0 ? tall(valgt.dailyMax) : SPILL_MAKS_DAG;
+    const tjent = Math.max(0, tall(iDag.earned)), ledig = tak - tjent;
+    if (ledig <= 0) stopp(`Du har nådd dagstaket på ${tak} 🪙. Kom tilbake i morgen for flere mynter!`);
+    const gitt = Math.min(belop, ledig);
+    s.balance = tall(s.balance) + gitt;
+    s.myntjaktenToday = { date: dag, earned: tjent + gitt, sist: gitt };
+    if (runde) s.myntjaktenToday.runde = runde;
+    return { belop: gitt, avkortet: gitt < belop };
+  }
+
+  return { ukeNokkel, QUIZ_SPORSMAL, quiz, SPILL_MAKS_DAG, spill,
+    skattesats, inntekt, hendelse, fordelSkatt, merker, aaBetale, trekkFaktura, fakturaLinje, erBonus, kravFerdig, trinnBonus, bud,
     BankFeil, LAAN_DAGER, LAAN_GEBYR, DAG_MS, heltBelop, overfor57, laan57, nedbetal57, maksLaan, laanForfalt, sparInn14, sparUt14 };
 })();
 </script>
@@ -381,6 +417,16 @@ window._DEMO = true;
       window._update(window._ref(window._db, 'students14/' + d.fbKey), { balance: ny });
       window._set(window._push(window._ref(window._db, 'transactions14/' + d.fbKey)), lin);
       return Promise.resolve({ ok: true, saldo: ny, belop: b, linje: lin, historikk: hist, sparing: { balance: k.balance, lockedBalance: k.lockedBalance, pendingDeposits: k.pendingDeposits } });
+    }
+    if (d.op === 'quiz') {
+      var q, qn = Date.now(), ql = null;
+      try { q = Bankregler.quiz(x, d.riktige, Bankregler.ukeNokkel(new Intl.DateTimeFormat('sv-SE').format(qn))); } catch (e) { return nei(e.message); }
+      window._set(window._ref(window._db, 'students14/' + d.fbKey), x);
+      if (q.belop) {
+        ql = { type: 'income', icon: '🧠', desc: 'Økonomiquiz – ' + d.riktige + '/5 riktige', amount: q.belop, ts: qn };
+        window._set(window._push(window._ref(window._db, 'transactions14/' + d.fbKey)), ql);
+      }
+      return Promise.resolve({ ok: true, belop: q.belop, saldo: x.balance, linje: ql, felt: { balance: x.balance, quizWeek: x.quizWeek, quizCorrectTotal: x.quizCorrectTotal } });
     }
     if (d.op === 'merker') {
       var st = hent(B + 'settings') || {}, m = Bankregler.merker(x, '14', st.badgeParams14), ml = null;

@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Myntland – EGNE IKONER i nettbanken og lærerportalen 5.–7. trinn
+   Myntland – EGNE IKONER i nettbankene og lærerportalene (1.–4. og 5.–7.)
    ────────────────────────────────────────────────────────────────────────
    Lastes sist i elevappens nye design (body.nb, mørkt tema) og i
    lærerportalen (lyst tema). Bytter emojier mot Myntlands egne ikoner
@@ -96,13 +96,15 @@
   // med tilhørende betalingsvinduer: der skal emojiene læreren har valgt til varene vises som før.
   var HOPP_ID = { 'screen-arbeidsplan': 1, 'screen-dag': 1,
     'screen-cashier': 1, 'screen-restaurant': 1, 'screen-servitor': 1, 'screen-kjokken': 1,
-    'rest-sum-overlay': 1, 'cashpay-overlay': 1, 'payment-overlay': 1, 'tellebrett-overlay': 1, 'customer-payreq-overlay': 1 };
+    'rest-sum-overlay': 1, 'cashpay-overlay': 1, 'payment-overlay': 1, 'tellebrett-overlay': 1, 'customer-payreq-overlay': 1,
+    // lærerportalen 1–4: forhåndsvisning av det som skrives ut til butikken
+    'grocery-pdf-content': 1, 'handleliste-content': 1 };
 
   function utenfor(node) {
     var el = node.nodeType === 1 ? node : node.parentNode;
     while (el && el.nodeType === 1) {
       if (HOPP[el.nodeName] || HOPP_ID[el.id] ||
-          (el.classList && el.classList.contains('mi-av'))) return true;
+          (el.classList && (el.classList.contains('mi-av') || el.classList.contains('grocery-emoji')))) return true; // grocery-emoji: varens egen emoji
       el = el.parentNode;
     }
     return false;
@@ -187,11 +189,11 @@
 
   function init() {
     var nb = document.body.classList.contains('nb');
-    LAERER = !nb && !!document.getElementById('page-budsjett');
+    LAERER = !nb && !!(document.getElementById('page-budsjett') || document.getElementById('page-restaurant')); // 5–7 | 1–4
     if (!nb && !LAERER) return; // bare elevappens nye design og lærerportalen
     if (LAERER) {
       document.body.classList.add('mi-lys');
-      delete BILDER['🪙']; // lærerportalen bytter mynten selv (se nederst i laererportal57-ny.html)
+      delete BILDER['🪙']; // lærerportalene bytter mynten selv (se nederst i laererportal57-ny.html og laererportal14-ny.html)
       keys = Object.keys(BILDER).concat(Object.keys(STREK)).sort(function (a, b) { return b.length - a.length; });
       RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g');
     }
