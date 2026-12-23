@@ -38,6 +38,7 @@
   const auth=getAuth(app);
   const _fn = getFunctions(app, 'europe-west1');
   window._mlForesatt = async (code) => (await httpsCallable(_fn,'foresattLogin')({ code })).data;
+  window._mlForesattGodkjenn = async (plan, trinn) => (await httpsCallable(_fn,'foresattGodkjenn')({ classId: window._fgClassId, plan, trinn })).data;
 
   try { await signInAnonymously(auth); } catch(e){ console.error('Anonym innlogging feilet:', e); }
   const db=getDatabase(app);
@@ -425,8 +426,6 @@ function startGuardian(){
     _progress=snap.val()||{};
     fgRender();
   }, e=>{ _fgErr='workPlanProgress: '+((e&&(e.code||e.message))||e); fgRender(); });
-  window._onValue(fgRef('settings'),snap=>{ window._fgSettings=snap.val()||{}; },()=>{});
-  window._onValue(fgRef('classGoals'),snap=>{ window._fgClassGoals=snap.val()?Object.entries(snap.val()).map(([k,v])=>({...v,fbKey:k})):[]; },()=>{});
 }
 
 // ── DATA ────────────────────────────────────────────────────
@@ -721,60 +720,12 @@ async function fgApprove(_arg){
     return;
   }
   if(!(await fgConfirm('Du bekrefter at du har sett over framgangen på dette trinnet. Da får eleven bonusen for trinnet.',{title:'Bekrefte trinnet?',icon:'👀',okLabel:'✓ Ja, bekreft'}))) return;
-  await window._update(fgRef('workPlanProgress/'+_studentKey+'/'+planKey+'/steps/'+idx),
-    { guardianApproved:true, guardianApprovedTs:Date.now() });
-  await fgSettleBonus(planKey, idx);
-}
-// Skatt (samme modell som elevappen): 20% av bonus til sparemålet.
-function fgTax(){ return ((window._fgSettings&&window._fgSettings.taxRate)||20)/100; }
-async function fgDistributeToGoals(amount){
-  if(!amount) return;
-  const goals=(window._fgClassGoals||[]).filter(g=>!g.completed);
-  if(!goals.length) return;
-  const pref=_student&&_student.preferredGoal;
-  const targets=pref?goals.filter(g=>g.fbKey===pref):goals;
-  const list=targets.length?targets:goals;
-  const perGoal=Math.floor(amount/list.length);
-  const upd={};
-  list.forEach(g=>{ const ns=(g.saved||0)+perGoal; upd['classGoals/'+g.fbKey+'/saved']=ns; if(ns>=g.target) upd['classGoals/'+g.fbKey+'/completed']=true; });
-  await window._update(fgRef('/'),upd);
-}
-// Utbetaler bonus for ett bestemt trinn når foresatt (eller lærer-frigjøring)
-// har bekreftet. Idempotent – gjør ingenting hvis bonusen alt er utbetalt.
-async function fgSettleBonus(planKey, idx){
-  const plan=_workPlans.find(p=>p.fbKey===planKey);
-  if(!plan) return;
-  const step=(plan.steps||[])[idx];
-  if(!step) return;
-  const snap=await window._get(fgRef('workPlanProgress/'+_studentKey+'/'+planKey));
-  const pr=snap.val()||{current:0,steps:{}};
-  const ss=(pr.steps&&pr.steps[idx])||{};
-  if(ss.bonusPaid) return;
-  const ready=ss.teacherApproved && (step.approval!=='both' || ss.guardianApproved || ss.bonusReleased);
-  if(!ready) return;
-  const base='workPlanProgress/'+_studentKey+'/'+planKey;
-  await window._update(fgRef('/'),{
-    [base+'/steps/'+idx+'/bonusPaid']:true,
-    [base+'/steps/'+idx+'/completed']:true,
-    [base+'/steps/'+idx+'/completedTs']:Date.now()
-  });
-  const _src=(ss.approvedChecksTaken?(ss.approvedChecks||{}):(ss.checks||{}));
-  const extra=(step.reqs||[]).reduce((a,r,j)=>(j>0&&r.bonus&&_src[j])?a+(parseInt(r.bonusCoins)||0):a,0);
-  const _paidReqs={}; (step.reqs||[]).forEach((r,j)=>{ if(j>0&&r.bonus&&_src[j]) _paidReqs['bonusExtraPaidReqs/'+j]=true; });
-  if(extra>0) _paidReqs['bonusExtraPaid']=extra;
-  if(Object.keys(_paidReqs).length) await window._update(fgRef(base+'/steps/'+idx),_paidReqs);
-  if((step.bonus||0)+extra>0){
-    const sSnap=await window._get(fgRef('students57/'+_studentKey));
-    const sv=sSnap.val()||{};
-    const bonus=(step.bonus||0)+extra;
-    const taxAmt=Math.floor(bonus*fgTax());
-    const net=bonus-taxAmt;
-    await window._update(fgRef('students57/'+_studentKey),{balance:(sv.balance||0)+net, badgeTaxContributed:(sv.badgeTaxContributed||0)+taxAmt});
-    if(taxAmt>0) await fgDistributeToGoals(taxAmt);
-    await window._set(window._push(fgRef('transactions57/'+_studentKey)),{
-      type:'income', icon:'🪙',
-      desc:'Arbeidsplan: «'+(step.title||'Trinn')+'» fullført'+(extra>0?' + ⭐ bonusoppgave':'')+(taxAmt>0?' (netto etter skatt)':''), amount:net, ts:Date.now()
-    });
+  // Serveren lagrer bekreftelsen og betaler ut bonusen (functions/index.js → foresattGodkjenn).
+  try{ await window._mlForesattGodkjenn(planKey, idx); }
+  catch(e){
+    console.error(e);
+    const d=e&&e.details, kjent=/failed-precondition|permission-denied|invalid-argument/.test(String(e&&e.code));
+    await fgAlert(kjent?e.message:'Får ikke kontakt. Sjekk nettet og prøv igjen.',{title:(d&&d.tittel)||'Ikke bekreftet',icon:(d&&d.ikon)||'\u26A0\uFE0F'});
   }
 }
 </script>

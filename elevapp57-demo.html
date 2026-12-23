@@ -189,7 +189,112 @@ const Bankregler = (function () {
     k.pendingDeposits = r.pend;
   }
 
-  return { BankFeil, LAAN_DAGER, LAAN_GEBYR, DAG_MS, heltBelop, overfor57, laan57, nedbetal57, maksLaan, laanForfalt, sparInn14, sparUt14 };
+  // ── Belønning, jobb og hendelse fra QR-kode ──
+  const skattesats = (sett) => (tall(sett && sett.taxRate) || 20) / 100;
+  // Inntekt med skatt. Skatten går til klassens sparemål (gjøres av den som kaller).
+  function inntekt(s, brutto, sats, sporSkatt) {
+    const skatt = Math.floor(brutto * sats), netto = brutto - skatt;
+    s.balance = tall(s.balance) + netto;
+    if (sporSkatt) s.badgeTaxContributed = tall(s.badgeTaxContributed) + skatt;
+    return { brutto, skatt, netto };
+  }
+  // Hendelser skattlegges ikke. 5.–7.: må ha råd. 1.–4.: saldoen stopper på 0.
+  function hendelse(s, inn, belop, smaa) {
+    const bal = tall(s.balance);
+    if (!inn && !smaa && bal < belop) stopp(`Saldo: ${bal}🪙 – trenger ${belop}🪙`);
+    s.balance = smaa ? Math.max(0, bal + (inn ? belop : -belop)) : bal + (inn ? belop : -belop);
+  }
+  // Fordeling av skatt på sparemål. Returnerer { målId: beløp }.
+  function fordelSkatt(mal, belop, valgt, medRest) {
+    const ut = {};
+    if (!(belop > 0)) return ut;
+    const aktive = Object.keys(mal || {}).filter((k) => mal[k] && !mal[k].completed);
+    if (!aktive.length) return ut;
+    const til = valgt && aktive.includes(valgt) ? [valgt] : aktive;
+    const hver = Math.floor(belop / til.length), rest = medRest ? belop - hver * til.length : 0;
+    til.forEach((k, i) => { const b = hver + (i < rest ? 1 : 0); if (b > 0) ut[k] = b; });
+    return ut;
+  }
+
+  // ── Merker: hvilke er nådd, og hva gir de i bonus? ──
+  const STD57 = { quizBronse: 25, quizSolv: 50, quizGull: 75, spareBronse: 100, spareSolv: 1000, spareGull: 10000,
+    skattBronse: 1000, skattSolv: 5000, skattGull: 10000, bonusBronse: 500, bonusSolv: 2500, bonusGull: 5000 };
+  const STD14 = { renterBronse: 50, renterSolv: 150, renterGull: 300, quizBronse: 25, quizSolv: 50, quizGull: 75,
+    bonusBronse: 100, bonusSolv: 500, bonusGull: 1000 };
+  function merker(s, trinn, valgte) {
+    const p = trinn === '57' ? { ...STD57, ...(valgte || {}) } : (valgte || STD14);
+    const slag = trinn === '57'
+      ? [['quiz', 'Quizmester', s.quizCorrectTotal], ['spare', 'Sparemester', s.badgeSavingsEarned], ['skatt', 'Skattemester', s.badgeTaxContributed]]
+      : [['renter', 'Rentemester', s.badgeRenterEarned], ['quiz', 'Quizmester', s.quizCorrectTotal]];
+    const nye = [];
+    for (const [k, navn, verdi] of slag) {
+      for (const [niva, felt] of [['bronse', 'Bronse'], ['sølv', 'Solv'], ['gull', 'Gull']]) {
+        const id = `${k}_${niva}`, krav = p[k + felt];
+        if (!(s.badges && s.badges[id]) && tall(verdi) >= krav)
+          nye.push({ id, bonus: tall(p['bonus' + felt]), navn: `${niva[0].toUpperCase()}${niva.slice(1)} ${navn}` });
+      }
+    }
+    if (!nye.length) return { nye, bonus: 0 };
+    s.badges = { ...(s.badges || {}) };
+    nye.forEach((m) => { s.badges[m.id] = true; });
+    const bonus = nye.reduce((x, m) => x + m.bonus, 0);
+    s.balance = tall(s.balance) + bonus;
+    return { nye, bonus };
+  }
+
+  // ── Fakturaer ──
+  const aaBetale = (f) => tall(f.amount) + tall(f.fee);
+  function trekkFaktura(s, f, auto) {
+    const sum = aaBetale(f), bal = tall(s.balance);
+    if (bal < sum) stopp(`Du har ikke nok på brukskontoen. Du mangler ${sum - bal} 🪙. Flytt penger fra sparekontoen eller tjen mer før fristen.`);
+    s.balance = bal - sum;
+    if (auto && ['desk', 'power', 'ipad'].includes(f.item)) s.invoiceAuto = { ...(s.invoiceAuto || {}), [f.item]: true };
+    return sum;
+  }
+  function fakturaLinje(f, naa) {
+    return { type: 'expense', icon: f.icon || '🧾',
+      desc: (f.desc || 'Faktura') + (f.fee ? ` (faktura ${f.amount}🪙 + gebyr ${f.fee}🪙)` : ' (faktura)'),
+      amount: -aaBetale(f), ts: naa, category: 'fixedExpense' };
+  }
+
+  // ── Arbeidsplan ──
+  const erBonus = (r, j) => j > 0 && !!(r && r.bonus);
+  const kravFerdig = (krav, kryss) => (krav || []).every((r, j) => erBonus(r, j) || (kryss || {})[j]);
+  // Markerer bonusen for et trinn som betalt hvis alle godkjenninger er på plass.
+  // Endrer ss, og returnerer beløpet (før skatt), eller null hvis noe mangler.
+  function trinnBonus(trinn, ss, naa) {
+    if (ss.bonusPaid) return null;
+    if (!(ss.teacherApproved && (trinn.approval !== 'both' || ss.guardianApproved || ss.bonusReleased))) return null;
+    const kryss = ss.approvedChecksTaken ? (ss.approvedChecks || {}) : (ss.checks || {});
+    let ekstra = 0;
+    const betalt = {};
+    (trinn.reqs || []).forEach((r, j) => {
+      if (erBonus(r, j) && kryss[j]) { ekstra += parseInt(r.bonusCoins, 10) || 0; betalt[j] = true; }
+    });
+    ss.bonusPaid = true; ss.completed = true; ss.completedTs = naa;
+    if (Object.keys(betalt).length) ss.bonusExtraPaidReqs = { ...(ss.bonusExtraPaidReqs || {}), ...betalt };
+    if (ekstra > 0) ss.bonusExtraPaid = ekstra;
+    return { brutto: tall(trinn.bonus) + ekstra, ekstra };
+  }
+
+  // ── Auksjon: legg inn et bud (a endres) ──
+  function bud(a, elev, belop, ledig, naa) {
+    if (a.status !== 'active' || naa >= a.endsAt) stopp('For sent – auksjonen er over.');
+    if (a.highBid && a.highBid.sk === elev.sk) stopp('Du har allerede høyeste bud! 🎉');
+    const minst = a.highBid ? tall(a.highBid.amount) + (tall(a.minIncrement) || 1) : (tall(a.startPrice) || 1);
+    if (belop < minst) stopp(`Noen var raskere! Nå må du by minst 🪙 ${minst}.`);
+    if (belop > ledig) stopp(`Du kan ikke by mer enn du har på brukskontoen (🪙 ${Math.max(0, ledig)}).`);
+    a.highBid = { sk: elev.sk, name: elev.navn, amount: belop, ts: naa };
+    a.bidCount = tall(a.bidCount) + 1;
+    let forlenget = false;
+    if (a.endsAt - naa < 30000) { a.endsAt += 30000; a.extensions = tall(a.extensions) + 1; forlenget = true; }
+    const siste = a.recent ? (Array.isArray(a.recent) ? a.recent : Object.values(a.recent)) : [];
+    a.recent = [...siste, { name: elev.navn, amount: belop, ts: naa }].filter(Boolean).slice(-6);
+    return { forlenget };
+  }
+
+  return { skattesats, inntekt, hendelse, fordelSkatt, merker, aaBetale, trekkFaktura, fakturaLinje, erBonus, kravFerdig, trinnBonus, bud,
+    BankFeil, LAAN_DAGER, LAAN_GEBYR, DAG_MS, heltBelop, overfor57, laan57, nedbetal57, maksLaan, laanForfalt, sparInn14, sparUt14 };
 })();
 </script>
 <!-- DEMO: Firebase er byttet ut med en database i minnet. Ingenting lagres. -->
@@ -305,6 +410,25 @@ window._DEMO = true;
       window._set(window._ref(window._db, 'students57/' + d.fbKey), x);
       window._set(window._push(window._ref(window._db, 'transactions57/' + d.fbKey)), ut.linje);
       return Promise.resolve(Object.assign({ ok: true, saldo: x.balance, felt: x }, ut));
+    }
+    if (d.op === 'merker') {
+      var st = hent(B + 'settings') || {}, m = Bankregler.merker(x, '57', st.badgeParams), ml = null;
+      window._set(window._ref(window._db, 'students57/' + d.fbKey), x);
+      if (m.bonus) {
+        ml = { type: 'income', icon: '🏅', desc: 'Merke-bonus: ' + m.nye.map(function (n) { return n.navn; }).join(', '), amount: m.bonus, ts: Date.now() };
+        window._set(window._push(window._ref(window._db, 'transactions57/' + d.fbKey)), ml);
+      }
+      return Promise.resolve({ ok: true, nye: m.nye, bonus: m.bonus, saldo: x.balance, badges: x.badges || {}, linje: ml });
+    }
+    if (d.op === 'faktura') {
+      var fs = 'invoices57/' + d.fbKey + '/' + d.id, fk = hent(B + fs);
+      if (!fk || fk.status !== 'open') return nei('Denne fakturaen er allerede betalt.');
+      try { Bankregler.trekkFaktura(x, fk, d.auto); } catch (e) { return nei(e.message); }
+      var fl = Bankregler.fakturaLinje(fk, Date.now());
+      window._update(window._ref(window._db, B + fs), { status: 'paid', paidHow: 'manuell', paidDate: iso(Date.now()) });
+      window._set(window._ref(window._db, 'students57/' + d.fbKey), x);
+      window._set(window._push(window._ref(window._db, 'transactions57/' + d.fbKey)), fl);
+      return Promise.resolve({ ok: true, saldo: x.balance, sum: Bankregler.aaBetale(fk), dato: iso(Date.now()), felt: { balance: x.balance, invoiceAuto: x.invoiceAuto || {} }, linje: fl });
     }
     if (!x || String(x.pin) !== String(d.pin)) return nei('Feil PIN-kode.');
     var varer = (d.varer || []).map(function (k) { return hent(B + 'shop57/' + k) || { name: '?', emoji: '', price: 0 }; });

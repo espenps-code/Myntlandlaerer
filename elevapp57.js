@@ -494,14 +494,6 @@ function apRenderPlan(){
 }
 // Bonusoppgaver (⭐) teller ikke med i kravet for godkjenning. Første krav er alltid obligatorisk.
 function apIsBonusReq(r,j){ return j>0 && !!(r&&r.bonus); }
-// Sum av ekstra mynter for ⭐ bonusoppgaver eleven har huket av.
-function apBonusExtra(step,checks){
-  return ((step&&step.reqs)||[]).reduce((a,r,j)=>(apIsBonusReq(r,j)&&(checks||{})[j])?a+(parseInt(r.bonusCoins)||0):a,0);
-}
-// Avkryssingene som gjelder for bonus: frosset ved lærerens godkjenning.
-function apApprovedChecks(ss){
-  return (ss&&ss.approvedChecksTaken)?(ss.approvedChecks||{}):((ss&&ss.checks)||{});
-}
 function apRequiredDone(reqs,checks){
   return (reqs||[]).every((r,j)=>apIsBonusReq(r,j) || (checks||{})[j]);
 }
@@ -620,98 +612,21 @@ async function apMarkGoalsRead(){
     fbRef('workPlanProgress/'+sk+'/'+_apPlanKey+'/steps/'+_apStepIdx),
     { goalsRead:true });
 }
-// Eleven klatrer videre så snart læreren har godkjent. Bonus utbetales
-// separat (apSettleBonus) – med en gang for vanlige trinn, men først når en
-// voksen hjemme har bekreftet på trinn merket «both».
-async function apAfterTeacherApprove(planKey){
-  const plan=(getWorkPlans()||[]).find(p=>p.fbKey===planKey); if(!plan) return {advanced:false};
-  const steps=plan.steps||[];
-  const sk=window._currentStudent?.fbKey; if(!sk) return {advanced:false};
-  const snap=await window._get(fbRef('workPlanProgress/'+sk+'/'+planKey));
-  const pr=snap.val()||{current:0,steps:{}};
-  const cur=pr.current||0;
-  if(cur>=steps.length) return {advanced:false};
-  const step=steps[cur];
-  const ss=(pr.steps&&pr.steps[cur])||{};
-  if(!ss.teacherApproved) return {advanced:false};
-  await window._update(fbRef('workPlanProgress/'+sk+'/'+planKey),{ current:cur+1 });
-  const paid=await apSettleBonus(planKey,cur);
-  return {advanced:true, bonusPaid:paid, pendingGuardian:(step.approval==='both' && !paid), step};
-}
-// Utbetaler bonus for ett bestemt trinn når alle nødvendige godkjenninger er
-// på plass. Idempotent (gjør ingenting hvis bonusPaid alt er satt).
-async function apSettleBonus(planKey, idx){
-  const plan=(getWorkPlans()||[]).find(p=>p.fbKey===planKey); if(!plan) return false;
-  const step=(plan.steps||[])[idx]; if(!step) return false;
-  const sk=window._currentStudent?.fbKey; if(!sk) return false;
-  const snap=await window._get(fbRef('workPlanProgress/'+sk+'/'+planKey));
-  const pr=snap.val()||{current:0,steps:{}};
-  const ss=(pr.steps&&pr.steps[idx])||{};
-  if(ss.bonusPaid) return true;
-  const ready=ss.teacherApproved && (step.approval!=='both' || ss.guardianApproved || ss.bonusReleased);
-  if(!ready) return false;
-  const base='workPlanProgress/'+sk+'/'+planKey;
-  await window._update(fbRef('/'),{
-    [base+'/steps/'+idx+'/bonusPaid']:true,
-    [base+'/steps/'+idx+'/completed']:true,
-    [base+'/steps/'+idx+'/completedTs']:Date.now()
-  });
-  const _src=apApprovedChecks(ss);
-  const extra=apBonusExtra(step,_src);
-  const _paidReqs={}; (step.reqs||[]).forEach((r,j)=>{ if(apIsBonusReq(r,j)&&_src[j]) _paidReqs['bonusExtraPaidReqs/'+j]=true; });
-  if(extra>0) _paidReqs['bonusExtraPaid']=extra;
-  if(Object.keys(_paidReqs).length) await window._update(fbRef(base+'/steps/'+idx),_paidReqs);
-  if((step.bonus||0)+extra>0){
-    const s2=(await window._get(fbRef('students57/'+sk))).val()||{};
-    const bonus=(step.bonus||0)+extra;
-    const taxAmt=Math.floor(bonus*getTax());
-    const net=bonus-taxAmt;
-    await window._update(fbRef('students57/'+sk),{balance:(s2.balance||0)+net, badgeTaxContributed:(s2.badgeTaxContributed||0)+taxAmt});
-    if(taxAmt>0) await distributeToGoals(taxAmt);
-    await saveTx(sk,'income','🪙','Arbeidsplan: «'+(step.title||'Trinn')+'» fullført'+(extra>0?' + ⭐ bonusoppgave':'')+(taxAmt>0?' (netto etter skatt)':''),net);
-  }
-  return true;
-}
-// Eleven scanner lærerens generelle godkjennings-QR. QR-en bærer ingen
-// fag-info – trinnet som godkjennes er det eleven står på akkurat nå.
-async function doWpApproveScan(){
-  const stu=window._currentStudent;
-  const sk=stu?.fbKey;
-  const planKey=_apPlanKey;
-  const plan=(getWorkPlans()||[]).find(p=>p.fbKey===planKey);
-  if(!sk||!plan||plan.active===false||plan.class!==stu?.class){
-    showSuccess('📋','Åpne trinnet ditt først','','Gå inn på faget i Arbeidsplan og trykk «Scan godkjenning» fra trinnet ditt.'); return;
-  }
-  const steps=plan.steps||[];
-  const snap=await window._get(fbRef('workPlanProgress/'+sk+'/'+planKey));
-  const pr=snap.val()||{current:0,steps:{}};
-  const cur=pr.current||0;
-  if(cur>=steps.length){
-    showSuccess('🎉','Alt er ferdig!','','Du har fullført hele '+plan.subject+'-trappa'); return;
-  }
-  const ss=(pr.steps&&pr.steps[cur])||{};
-  if(ss.teacherApproved){
-    showSuccess('✅','Allerede godkjent','','Læreren har alt godkjent dette trinnet'); return;
-  }
-  const step=steps[cur];
-  if(!apRequiredDone(step.reqs,ss.checks)){
-    showSuccess('📋','Ikke ferdig ennå','','Huk av alle arbeidskravene på trinnet ditt før du scanner godkjenning. (Bonusoppgaver er frivillige.)');
-    return;
-  }
-  await window._update(fbRef('workPlanProgress/'+sk+'/'+planKey+'/steps/'+cur),
-    { teacherApproved:true, teacherApprovedTs:Date.now(), approvedChecks:(ss.checks||{}), approvedChecksTaken:true });
-  const res=await apAfterTeacherApprove(planKey);
-  if(res.bonusPaid){
-    const totB=(step.bonus||0)+apBonusExtra(step,ss.checks);   // ss = avkryssingene i scan-øyeblikket
-    showSuccess('🎉','Trinn fullført!', (totB>0?'+🪙 '+totB:''),
-      'Bra jobba i '+plan.subject+'! Neste trinn er låst opp.');
-  } else if(res.pendingGuardian){
+// Eleven scanner lærerens generelle godkjennings-QR (se handleRegisteredQr).
+// Serveren godkjenner trinnet eleven står på, og betaler ut bonusen
+// (functions/index.js → godkjennTrinn). Her vises bare svaret.
+function visTrinnGodkjent(svar){
+  const fag=svar.fag||'';
+  if(svar.betalt){
+    showSuccess('🎉','Trinn fullført!',(svar.brutto>0?'+🪙 '+svar.brutto:''),
+      'Bra jobba i '+fag+'! Neste trinn er låst opp.');
+  } else if(svar.venterForesatt){
     showSuccess('🎉','Du er videre!','',
       'Læreren har godkjent. 🪙 Bonusen venter på at en voksen hjemme bekrefter.');
   } else {
     showSuccess('✓','Godkjent av læreren!','','');
   }
-  _apPlanKey=planKey; _apStepIdx=cur; _apView='plan';
+  _apStepIdx=svar.nr; _apView='plan';
   if(document.getElementById('screen-arbeidsplan').classList.contains('active')) apRefresh();
 }
 
@@ -1014,21 +929,6 @@ function switchSpareSeg(seg,btn){
   if(target)target.classList.add('active');
   if(btn)btn.classList.add('active');
 }
-async function distributeToGoals(amount){
-  if(!amount||!getClassGoals().length)return;
-  const pref=window._currentStudent?.preferredGoal;
-  const active=window._classGoals.filter(g=>!g.completed);if(!active.length)return;
-  const targets=pref?active.filter(g=>g.fbKey===pref):active;
-  const perGoal=Math.floor(amount/(targets.length||active.length));
-  const upd={};
-  (targets.length?targets:active).forEach(g=>{
-    const ns=(g.saved||0)+perGoal;
-    upd['classGoals/'+g.fbKey+'/saved']=ns;
-    if(ns>=g.target)upd['classGoals/'+g.fbKey+'/completed']=true;
-  });
-  await window._update(fbRef('/'),upd);
-}
-
 // ── TRANSACTIONS ───────────────────────────────────────────────────────────
 function fmtDate(ts){
   const d = new Date(ts), now = new Date(), diff = now - d;
@@ -1859,108 +1759,33 @@ async function checkPin(){
 // Slår opp ID-en under classes/{denne klassen}/qr/{id}. Finnes den ikke der,
 // hører koden til en annen klasse (eller er hjemmelaget) og avvises. Hver elev
 // kan bruke en gitt kode én gang (students57/{elev}/qrClaimed/{id}).
-// ── Belønningssperre: 3+ belønninger innen 15 min holdes tilbake til læreren godkjenner ──
-// Teller bare skannede belønnings-QR (ikke leselodd, arbeidsplan eller foresattgodkjenning).
-const RW_BURST_COUNT=3, RW_BURST_MIN=15;
-function rwScanList(s){const v=s&&s.rewardScanTs;const a=Array.isArray(v)?v:(v&&typeof v==='object'?Object.values(v):[]);return a.map(Number).filter(t=>t>0);}
-async function maybeHoldReward(qid,amount,desc){
-  const s=window._currentStudent;if(!s||!window._CLASS_ID)return false;
-  const now=Date.now();
-  const prev=rwScanList(s).filter(t=>now-t<3600000);
-  const inWin=prev.filter(t=>now-t<RW_BURST_MIN*60000).length;
-  const list=prev.concat(now).slice(-10);
-  s.rewardScanTs=list;
-  try{await window._update(fbRef('students57/'+s.fbKey),{rewardScanTs:list});patchStudent(s.fbKey,{rewardScanTs:list});}catch(e){console.warn('rewardScanTs:',e);}
-  if((window._settings&&window._settings.rewardBurstHold===false)||inWin<RW_BURST_COUNT-1)return false;
-  try{await window._set(window._push(window._ref(window._db,'classes/'+window._CLASS_ID+'/data/rewardHolds')),{sk:s.fbKey,name:String(s.firstname||''),amount:Number(amount),desc:String(desc||'Belønning'),qid:String(qid||''),ts:now});}
-  catch(e){console.warn('rewardHold:',e);return false;}
-  const d=`Belønning venter på godkjenning (+${amount} 🪙)`;
-  try{await saveTx(s.fbKey,'income','⏳',d,0);transactions.unshift({type:'income',icon:'⏳',desc:d,amount:0,ts:now});renderTransactions();}catch(e){}
-  showSuccess('😮','Oi! Her ble det mange belønninger!',`⏳ +${amount} 🪙 venter`,'Læreren får beskjed og må godkjenne før myntene kommer inn på kontoen din.');
-  return true;
-}
-// Samme kalenderdag (enhetens lokale tid) – brukes av «én gang per dag»-belønninger
-function qrSameDay(ts){const a=new Date(Number(ts)),b=new Date();return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+// Serveren slår opp koden, sjekker om den er brukt, og betaler ut
+// (functions/index.js → skannKode). Appen sender bare ID-en og viser svaret.
 async function handleRegisteredQr(id){
   if(ferieStopp())return;
   const s=window._currentStudent;
   if(!s||!window._CLASS_ID||!id||/[.#$\[\]\/]/.test(id)){showSuccess('❌','Ugyldig QR','','Prøv å scanne igjen');return;}
-  // Gamle standardkort (rw_std10/50/100) var like i alle klasser – nå har hver klasse egne
-  if(/^rw_std\d+$/.test(id)){showSuccess('⏳','Utgått QR-kode','','Be læreren skrive ut nye belønningskort');return;}
-  let q=null;
-  try{const snap=await window._get(window._ref(window._db,'classes/'+window._CLASS_ID+'/qr/'+id));q=snap.val();}catch(e){console.warn('QR-oppslag:',e);}
-  if(!q||q.active===false){showSuccess('❌','Ugyldig QR','','Denne koden hører ikke til klassen din');return;}
-  // Godkjennings-QR for arbeidsplan: flerbruks, ingen utbetaling her – doWpApproveScan gjør resten
-  if(q.kind==='wpapprove'){await doWpApproveScan();return;}
-  // Én gang per elev – med mindre læreren har merket koden som flerbruks (multi)
-  // «Én gang per dag» (daily): stopp bare hvis forrige skanning var i dag
-  if(!q.multi&&s.qrClaimed&&s.qrClaimed[id]){
-    if(!q.daily){showSuccess('🔁','Allerede skannet','','Du har allerede brukt denne koden');return;}
-    if(qrSameDay(s.qrClaimed[id])){showSuccess('📅','Allerede skannet i dag','','Du kan skanne denne igjen i morgen');return;}
-  }
-  // Leselodd (ll<sett>_<nr>): ett lodd kan bare brukes ÉN gang totalt – av én elev.
-  // Billetten ligger under classes/{klasse}/data/leselodd/{sett}/tickets/{nr} og
-  // merkes som brukt FØR utbetaling.
-  if(/^ll[a-z0-9]+_\d+$/.test(id)){
-    if(!(await claimLeselodd(id)))return;
-  }
-  // Merk som brukt FØR utbetaling, så et dobbelttrykk ikke gir dobbelt
-  s.qrClaimed=s.qrClaimed||{};s.qrClaimed[id]=Date.now();
-  let ok=false;
-  if(q.kind==='reward'&&Number(q.amount)>0){if(/^ll[a-z0-9]+_\d+$/.test(id)||!(await maybeHoldReward(id,Number(q.amount),q.desc)))await doReward(Number(q.amount),q.desc);ok=true;}
-  else if(q.kind==='job'&&Number(q.pay)>0){await doJobReward(Number(q.pay),q.title);ok=true;}
-  else if(q.kind==='event'&&Number(q.amount)>0){ok=(await doEventHendelse(q.subtype,Number(q.amount),q.desc))!==false;}
-  else{delete s.qrClaimed[id];showSuccess('❌','Ugyldig QR','','Prøv å scanne igjen');return;}
-  if(!ok){delete s.qrClaimed[id];return;}
-  try{const u={};u['qrClaimed/'+id]=s.qrClaimed[id];await window._update(fbRef('students57/'+s.fbKey),u);patchStudent(s.fbKey,{qrClaimed:s.qrClaimed});}catch(e){console.warn('qrClaimed:',e);}
-}
-
-// Leselodd: sjekk og merk billetten som brukt. Returnerer true hvis eleven får loddet.
-async function claimLeselodd(id){
-  const s=window._currentStudent;if(!s)return false;
-  const m=/^ll([a-z0-9]+)_(\d+)$/.exec(id);if(!m)return false;
-  const path='classes/'+window._CLASS_ID+'/data/leselodd/'+m[1]+'/tickets/'+m[2];
-  let t=null;
-  try{const snap=await window._get(window._ref(window._db,path));t=snap.val();}catch(e){console.warn('leselodd-oppslag:',e);}
-  if(!t){showSuccess('❌','Ugyldig lodd','','Dette leseloddet finnes ikke lenger');return false;}
-  if(t.usedAt){showSuccess('📚','Loddet er brukt','',t.usedBy===s.fbKey?'Du har allerede brukt dette loddet':'Dette leseloddet er allerede brukt av noen andre');return false;}
-  try{await window._update(window._ref(window._db,path),{usedAt:Date.now(),usedBy:s.fbKey,usedName:String(s.firstname||'')});}
-  catch(e){console.warn('leselodd-claim:',e);showSuccess('❌','Noe gikk galt','','Prøv å scanne loddet igjen');return false;}
-  return true;
-}
-
-// ── PAYMENTS & REWARDS ─────────────────────────────────────────────────────
-async function doReward(amount,desc,rid){
-  const s=window._currentStudent;if(!s)return;
-  if(rid){ if(s.rewardsClaimed && s.rewardsClaimed[rid]){ showSuccess('🔁','Allerede skannet','','Du har allerede fått denne belønningen'); return; } s.rewardsClaimed=s.rewardsClaimed||{}; s.rewardsClaimed[rid]=Date.now(); }
-  const tax=getTax();const taxAmt=Math.floor(amount*tax);const net=amount-taxAmt;
-  const newBal=(s.balance||0)+net;
-  const newTaxTotal=(s.badgeTaxContributed||0)+taxAmt;
-  await window._update(fbRef('students57/'+s.fbKey),{balance:newBal,badgeTaxContributed:newTaxTotal});
-  patchStudent(s.fbKey,{balance:newBal,badgeTaxContributed:newTaxTotal});
-  await distributeToGoals(taxAmt);
-  const tx={type:'income',icon:'⭐',desc:desc||`Belønning skannet (${taxAmt}🪙 til sparemål)`,amount:net,ts:Date.now()};
-  await saveTx(s.fbKey,'income','⭐',tx.desc,net);
-  transactions.unshift(tx);refreshAllDisplays();renderTransactions();
-  showSuccess('🎉','Belønning!',`+${net} 🪙`,`${taxAmt}🪙 til klassens sparemål`);
-  await checkAndAwardBadges(window._currentStudent);
-  if(rid){ try{ const u={}; u['rewardsClaimed/'+rid]=Date.now(); await window._update(fbRef('students57/'+s.fbKey), u); patchStudent(s.fbKey,{rewardsClaimed:s.rewardsClaimed}); }catch(e){} }
-}
-async function doJobReward(grossPay,title){
-  const s=window._currentStudent;if(!s)return;
-  const tax=getTax();const taxAmt=Math.floor(grossPay*tax);const net=grossPay-taxAmt;
-  const newBal=(s.balance||0)+net;
-  const newTaxTotal=(s.badgeTaxContributed||0)+taxAmt;
-  await window._update(fbRef('students57/'+s.fbKey),{balance:newBal,badgeTaxContributed:newTaxTotal});
-  patchStudent(s.fbKey,{balance:newBal,badgeTaxContributed:newTaxTotal});
-  await distributeToGoals(taxAmt);
-  const tx={type:'income',icon:'💼',desc:`Oppdrag: ${title||'Fullført'} (netto etter skatt)`,amount:net,ts:Date.now()};
-  await saveTx(s.fbKey,'income','💼',tx.desc,net);
-  transactions.unshift(tx);refreshAllDisplays();renderTransactions();
-  showSuccess('💼','Oppdrag fullført!',`+${net} 🪙`,`${taxAmt}🪙 til klassens sparemål`);
+  if(_egenBusy)return;
+  _egenBusy=true;
+  let svar;
+  try{
+    svar=await window._mlBank({op:'skann',id,plan:_apPlanKey||null,fbKey:s.fbKey});
+  }catch(e){
+    const d=e&&e.details;
+    if(d&&d.tittel)showSuccess(d.ikon||'❌',d.tittel,'',e.message===d.tittel?'':e.message);
+    else showSuccess('❌','Fikk ikke sjekket koden','',window._mlFeil(e));
+    return;
+  }finally{_egenBusy=false;}
+  if(svar.felt)patchStudent(s.fbKey,svar.felt);
+  if(svar.linje){transactions.unshift(svar.linje);renderTransactions();}
+  refreshAllDisplays();
+  if(svar.type==='trinn')visTrinnGodkjent(svar);
+  else if(svar.type==='venter')showSuccess('😮','Oi! Her ble det mange belønninger!',`⏳ +${svar.belop} 🪙 venter`,'Læreren får beskjed og må godkjenne før myntene kommer inn på kontoen din.');
+  else if(svar.type==='hendelse')showSuccess('🎲','Hendelse!',(svar.inn?'+':'-')+svar.belop+' 🪙','Saldo: '+svar.saldo+'🪙');
+  else if(svar.type==='jobb')showSuccess('💼','Oppdrag fullført!',`+${svar.netto} 🪙`,`${svar.skatt}🪙 til klassens sparemål`);
+  else showSuccess('🎉','Belønning!',`+${svar.netto} 🪙`,`${svar.skatt}🪙 til klassens sparemål`);
   await checkAndAwardBadges(window._currentStudent);
 }
-
 
 // ── SHOP PIN LOGIN & CART ──────────────────────────────────────────────────
 let _shopStudent = null;
@@ -2195,33 +2020,6 @@ function checkAndResetQuiz(s) {
   // Uttakstelleren nullstilles av nattjobben på serveren.
 }
 
-async function doEventHendelse(subtype, amount, desc) {
-  const s = window._currentStudent; if (!s) return;
-  if (subtype === 'income') {
-    // Hendelser beskattes IKKE – hele beløpet går rett til eleven
-    const newBal = (s.balance||0) + amount;
-    await window._update(fbRef('students57/'+s.fbKey), {balance:newBal});
-    patchStudent(s.fbKey, {balance:newBal});
-    await saveTx(s.fbKey,'income','🎲', desc || 'Hendelse', amount);
-    transactions.unshift({type:'income',icon:'🎲',desc:desc||'Hendelse',amount:amount,ts:Date.now()});
-    refreshAllDisplays(); renderTransactions();
-    showSuccess('🎲','Hendelse!','+'+amount+' 🪙','Saldo: '+newBal+'🪙');
-  } else {
-    if ((s.balance||0) < amount) {
-      showSuccess('😕','Ikke nok mynter!','',`Saldo: ${s.balance||0}🪙 – trenger ${amount}🪙`);
-      return false;
-    }
-    const newBal = (s.balance||0) - amount;
-    await window._update(fbRef('students57/'+s.fbKey), {balance:newBal});
-    patchStudent(s.fbKey, {balance:newBal});
-    await saveTx(s.fbKey,'expense','🎲', desc || 'Hendelse (utgift)', -amount);
-    transactions.unshift({type:'expense',icon:'🎲',desc:desc||'Hendelse (utgift)',amount:-amount,ts:Date.now()});
-    refreshAllDisplays(); renderTransactions();
-    showSuccess('🎲','Hendelse!','-'+amount+' 🪙','Saldo: '+newBal+'🪙');
-  }
-  return true;
-}
-
 // ── SHOP 5-7 ──────────────────────────────────────────────────────────────
 window._shop57 = [];
 let shop57ElFilter = '';
@@ -2437,50 +2235,23 @@ function renderMerker() {
     </div>`).join('');
 }
 
+// Serveren deler ut merker og bonus (functions/index.js → delUtMerker).
+// Appen spør bare når det ser ut til at eleven har nådd et nytt merke.
+let _merkerBusy = false;
 async function checkAndAwardBadges(s) {
-  if (!s) return;
-  const bp = getBadgeParams();
+  if (!s || _merkerBusy || window._mlFerie) return;
   const bs = getBadgeStatus(s);
-  const updates = {};
-  const newBadges = [];
-
-  const check = (category, level, data, bonusKey) => {
-    const key = `${category}_${level}`;
-    if (!data.earned && data.progress >= data.req) {
-      updates[`students57/${s.fbKey}/badges/${key}`] = true;
-      const bonus = bp[bonusKey] || 0;
-      newBadges.push({ key, bonus, label: getMedalLabel(level).name + ' ' + ({quiz:'Quizmester',spare:'Sparemester',skatt:'Skattemester'}[category]) });
-    }
-  };
-
-  check('quiz',  'bronse', bs.quiz.bronse,  'bonusBronse');
-  check('quiz',  'sølv',   bs.quiz.sølv,    'bonusSolv');
-  check('quiz',  'gull',   bs.quiz.gull,    'bonusGull');
-  check('spare', 'bronse', bs.spare.bronse, 'bonusBronse');
-  check('spare', 'sølv',   bs.spare.sølv,   'bonusSolv');
-  check('spare', 'gull',   bs.spare.gull,   'bonusGull');
-  check('skatt', 'bronse', bs.skatt.bronse, 'bonusBronse');
-  check('skatt', 'sølv',   bs.skatt.sølv,   'bonusSolv');
-  check('skatt', 'gull',   bs.skatt.gull,   'bonusGull');
-
-  if (newBadges.length > 0) {
-    let totalBonus = newBadges.reduce((a, b) => a + b.bonus, 0);
-    if (totalBonus > 0) {
-      updates[`students57/${s.fbKey}/balance`] = (s.balance || 0) + totalBonus;
-      patchStudent(s.fbKey, { balance: (s.balance || 0) + totalBonus });
-    }
-    for (const [k, v] of Object.entries(updates)) {
-      patchStudent(s.fbKey, { badges: { ...(s.badges||{}), [k.split('/').pop()]: v } });
-    }
-    await window._update(window._ref(window._db, '/'), updates);
-    if (totalBonus > 0) {
-      await saveTx(s.fbKey, 'income', '🏅', `Merke-bonus: ${newBadges.map(b=>b.label).join(', ')}`, totalBonus);
-      transactions.unshift({type:'income',icon:'🏅',desc:`Merke-bonus opptjent!`,amount:totalBonus,ts:Date.now()});
-      renderTransactions();
-      refreshAllDisplays();
-      showSuccess('🏅','Nytt merke!',`+${totalBonus} 🪙`,newBadges.map(b=>b.label).join(' · '));
-    }
-  }
+  const naadd = ['quiz','spare','skatt'].some(k => Object.values(bs[k]).some(m => !m.earned && m.progress >= m.req));
+  if (!naadd) return;
+  _merkerBusy = true;
+  try {
+    const svar = await window._mlBank({ op: 'merker', fbKey: s.fbKey });
+    patchStudent(s.fbKey, { badges: svar.badges, balance: svar.saldo });
+    if (svar.linje) { transactions.unshift(svar.linje); renderTransactions(); }
+    refreshAllDisplays();
+    if (svar.nye.length) showSuccess('🏅','Nytt merke!', svar.bonus > 0 ? `+${svar.bonus} 🪙` : '', svar.nye.map(m => m.navn).join(' · '));
+  } catch (e) { console.warn('Merker:', e.message); }
+  finally { _merkerBusy = false; }
 }
 
 // ── QUIZ ───────────────────────────────────────────────────────────────────

@@ -8,9 +8,8 @@
    • Eleven kan ikke by mer enn brukskontoen – minus det eleven allerede
      leder med i andre pågående auksjoner (myntene er «holdt av»).
    • Bud i de siste 30 sekundene forlenger fristen med 30 sekunder.
-   • Når tiden er ute, trekkes vinneren automatisk (første app som ser at
-     tiden er ute gjør oppgjøret – en transaksjon sørger for at det bare
-     skjer én gang). Har vinneren ikke nok mynter lenger, går varen til
+   • Når tiden er ute, trekkes vinneren automatisk. Første app som ser at
+     tiden er ute, sier fra til serveren, som gjør oppgjøret én gang. Har vinneren ikke nok mynter lenger, går varen til
      neste budgiver som har råd.
 
    Data (under classes/{id}/data/):
@@ -34,6 +33,7 @@
   var armed = {};       // auksjon-id -> {amount, until}  (bekreft-klikk)
   var seenEnds = {};    // auksjon-id -> sist sette endsAt (oppdager forlengelse)
   var flashUntil = {};  // auksjon-id -> tidspunkt «+30 sek!» vises til
+  var bidding = {};     // auksjon-id -> true mens et bud sendes
   var settling = {};    // auksjon-id -> true mens oppgjør pågår her
   var lastPinAt = 0;
   var lastSig = '';
@@ -53,10 +53,6 @@
     var t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
     return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
              : m + ':' + String(s).padStart(2, '0');
-  }
-  function shortName(s) {
-    var ln = String(s.lastname || '');
-    return ((s.firstname || '') + (ln ? ' ' + ln.charAt(0) + '.' : '')).trim() || 'Elev';
   }
   function shopStudent() {
     try { return (typeof _shopStudent !== 'undefined' && _shopStudent) ? _shopStudent : null; }
@@ -369,47 +365,19 @@
     var a = auctions.find(function (x) { return x.fbKey === id; }); if (!a) return;
     var err = precheck(a, s, amount);
     if (err) return setMsg(id, err, 'err');
-    var bidder = { sk: s.fbKey, name: shortName(s) };
-    var reason = '', extended = false;
+    // Serveren sjekker budet, saldoen og klokka (functions/index.js → giBud).
+    if (bidding[id]) return;
+    bidding[id] = true;
+    setMsg(id, '⏳ Legger inn budet …', 'ok');
     try {
-      var res = await window._runTransaction(R('auctions57/' + id), function (cur) {
-        reason = ''; extended = false;
-        if (!cur) return cur;
-        var t = now();
-        if (cur.status !== 'active' || t >= cur.endsAt) { reason = 'over'; return; }
-        var mn = cur.highBid ? cur.highBid.amount + (cur.minIncrement || 1) : (cur.startPrice || 1);
-        if (cur.highBid && cur.highBid.sk === bidder.sk) { reason = 'leder'; return; }
-        if (amount < mn) { reason = 'lav:' + mn; return; }
-        cur.highBid = { sk: bidder.sk, name: bidder.name, amount: amount, ts: t };
-        cur.bidCount = (cur.bidCount || 0) + 1;
-        if (cur.endsAt - t < EXT_WINDOW) {
-          cur.endsAt = cur.endsAt + EXT_ADD;
-          cur.extensions = (cur.extensions || 0) + 1;
-          extended = true;
-        }
-        var rec = cur.recent ? (Array.isArray(cur.recent) ? cur.recent.slice() : Object.values(cur.recent)) : [];
-        rec.push({ name: bidder.name, amount: amount, ts: t });
-        cur.recent = rec.filter(Boolean).slice(-6);
-        return cur;
-      });
-      if (!res.committed) {
-        if (reason === 'over') return setMsg(id, 'For sent – auksjonen er over.', 'err');
-        if (reason === 'leder') return setMsg(id, 'Du har allerede høyeste bud! 🎉', 'ok');
-        if (reason.indexOf('lav:') === 0) {
-          drafts[id] = reason.slice(4);
-          return setMsg(id, 'Noen var raskere! Nå må du by minst 🪙 ' + reason.slice(4) + '.', 'err');
-        }
-        return setMsg(id, 'Budet gikk ikke gjennom. Prøv igjen.', 'err');
-      }
+      var svar = await window._mlBank({ op: 'bud', id: id, belop: amount, fbKey: s.fbKey });
       lastPinAt = Date.now();
-      window._set(window._push(R('auctionBids57/' + id)), { sk: bidder.sk, name: bidder.name, amount: amount, ts: now() })
-        .catch(function (e) { console.warn('Budlogg feilet', e); });
       delete drafts[id];
-      setMsg(id, extended ? '✅ Bud på 🪙 ' + amount + '! Fristen ble forlenget med 30 sek.' : '✅ Du leder med 🪙 ' + amount + '!', 'ok');
+      setMsg(id, svar.forlenget ? '✅ Bud på 🪙 ' + amount + '! Fristen ble forlenget med 30 sek.' : '✅ Du leder med 🪙 ' + amount + '!', 'ok');
     } catch (e) {
-      console.error('Bud feilet', e);
-      setMsg(id, 'Noe gikk galt med nettet. Prøv igjen.', 'err');
-    }
+      console.warn('Bud avvist', e);
+      setMsg(id, window._mlFeil(e), 'err');
+    } finally { delete bidding[id]; }
   }
 
   // ── PIN-bekreftelse ─────────────────────────────────────────────────────
@@ -451,69 +419,14 @@
   }
 
   // ── Oppgjør (vinner trekkes) ────────────────────────────────────────────
+  // Serveren gjør oppgjøret, og bare én gang (functions/index.js → auksjonsOppgjor).
   async function settle(id) {
-    if (settling[id]) return;
+    var s = shopStudent() || window._currentStudent;
+    if (settling[id] || !s) return;
     settling[id] = true;
-    try {
-      var token = Math.random().toString(36).slice(2) + Date.now();
-      var res = await window._runTransaction(R('auctions57/' + id), function (cur) {
-        if (!cur) return cur;
-        if (cur.status !== 'active') return;
-        if (now() < cur.endsAt) return;
-        cur.status = 'settling'; cur.settleClaim = token; cur.settleClaimAt = now();
-        return cur;
-      });
-      if (!res.committed) return;
-      var a = res.snapshot.val();
-      if (!a || a.settleClaim !== token) return;
-      await payOut(id, a);
-    } catch (e) {
-      console.warn('Auksjon-oppgjør feilet', e);
-    } finally {
-      setTimeout(function () { delete settling[id]; }, 5000);
-    }
-  }
-
-  async function payOut(id, a) {
-    if (!a.highBid) {
-      await window._update(R('auctions57/' + id), { status: 'unsold', settledAt: now(), settleNote: 'Ingen bud' });
-      return;
-    }
-    var cands = [];
-    try {
-      var snap = await window._get(R('auctionBids57/' + id));
-      var v = snap.val() || {};
-      cands = Object.keys(v).map(function (k) { return v[k]; });
-    } catch (e) { console.warn('Klarte ikke å hente budhistorikk', e); }
-    cands.push({ sk: a.highBid.sk, name: a.highBid.name, amount: a.highBid.amount, ts: a.highBid.ts });
-    cands.sort(function (x, y) { return (y.amount - x.amount) || ((x.ts || 0) - (y.ts || 0)); });
-    var seen = {}, list = [];
-    cands.forEach(function (c) { if (c && c.sk && !seen[c.sk]) { seen[c.sk] = 1; list.push(c); } });
-
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i], ok = false;
-      var r = await window._runTransaction(R('students57/' + c.sk + '/balance'), function (bal) {
-        ok = false;
-        if (bal === null) return bal;
-        var b = Number(bal) || 0;
-        if (b < c.amount) return;
-        ok = true;
-        return b - c.amount;
-      });
-      if (r.committed && ok) {
-        await window._set(window._push(R('transactions57/' + c.sk)), {
-          type: 'expense', icon: '🔨', desc: ('Vant auksjon: ' + (a.emoji || '') + ' ' + (a.name || '')).trim(),
-          amount: -c.amount, ts: Date.now()
-        });
-        await window._update(R('auctions57/' + id), {
-          status: 'sold', settledAt: now(),
-          winner: { sk: c.sk, name: c.name || '', amount: c.amount },
-          settleNote: i > 0 ? 'Høyeste budgiver hadde ikke nok mynter igjen – varen gikk til neste bud.' : null
-        });
-        return;
-      }
-    }
-    await window._update(R('auctions57/' + id), { status: 'unsold', settledAt: now(), settleNote: 'Ingen av budgiverne hadde nok mynter igjen.' });
+    try { await window._mlBank({ op: 'auksjonsoppgjor', id: id, fbKey: s.fbKey }); }
+    catch (e) { console.warn('Auksjon-oppgjør feilet', e); }
+    finally { setTimeout(function () { delete settling[id]; }, 5000); }
   }
 
   // ── Butikken: ikke la eleven bruke mynter som er holdt av til et bud ────
@@ -523,9 +436,12 @@
       window.tryShopLogin = function () {
         var before = shopStudent();
         var r = oTry.apply(this, arguments);
-        var after = shopStudent();
-        if (after && after !== before) { lastPinAt = Date.now(); drafts = {}; msgs = {}; armed = {}; }
-        renderAll();
+        // Innloggingen venter på serveren, så sjekk først når den er ferdig.
+        Promise.resolve(r).then(function () {
+          var after = shopStudent();
+          if (after && after !== before) { lastPinAt = Date.now(); drafts = {}; msgs = {}; armed = {}; }
+          renderAll();
+        });
         return r;
       };
       window.tryShopLogin._auk = true;
@@ -589,7 +505,7 @@
   // ── Oppstart ────────────────────────────────────────────────────────────
   function init() {
     if (started) return;
-    if (!window._db || !window._ref || !window._onValue || !window._runTransaction || !window._CLASS_ID) {
+    if (!window._db || !window._ref || !window._onValue || !window._mlBank || !window._CLASS_ID) {
       setTimeout(init, 400); return;
     }
     started = true;

@@ -285,33 +285,22 @@
     busy = true;
     var btn = $('fak-betal'); if (btn) btn.disabled = true;
     try {
-      var sk = s.fbKey, p = base(), upd = {}, naa = Date.now();
-      upd[p + 'invoices57/' + sk + '/' + id + '/status'] = 'paid';
-      upd[p + 'invoices57/' + sk + '/' + id + '/paidHow'] = 'manuell';
-      upd[p + 'invoices57/' + sk + '/' + id + '/paidDate'] = idag();
-      upd[p + 'students57/' + sk + '/balance'] = bal - total;
-      if (auto && UTGIFT[f.item]) upd[p + 'students57/' + sk + '/invoiceAuto/' + f.item] = true;
-      upd[p + 'transactions57/' + sk + '/' + naa + '_fak'] = {
-        type: 'expense', icon: f.icon || '🧾',
-        desc: (f.desc || 'Faktura') + (f.fee ? ' (faktura ' + f.amount + '🪙 + gebyr ' + f.fee + '🪙)' : ' (faktura)'),
-        amount: -total, ts: naa, category: 'fixedExpense'
-      };
-      await window._update(rot(), upd);
-
-      var felt = { balance: bal - total };
-      if (auto && UTGIFT[f.item]) { felt.invoiceAuto = Object.assign({}, s.invoiceAuto || {}); felt.invoiceAuto[f.item] = true; }
-      if (typeof patchStudent === 'function') patchStudent(sk, felt);
-      mine[id] = Object.assign({}, f, { status: 'paid', paidHow: 'manuell', paidDate: idag() });
+      // Serveren slår opp beløpet, trekker myntene og merker fakturaen (functions/index.js → betalFaktura).
+      var sk = s.fbKey;
+      var svar = await window._mlBank({ op: 'faktura', id: id, auto: !!auto, fbKey: sk });
+      total = svar.sum;
+      if (typeof patchStudent === 'function') patchStudent(sk, svar.felt);
+      mine[id] = Object.assign({}, f, { status: 'paid', paidHow: 'manuell', paidDate: svar.dato });
       lukk();
       if (typeof refreshAllDisplays === 'function') refreshAllDisplays();
       if (typeof loadTransactions === 'function') loadTransactions(sk);
       renderKort();
       if (typeof showSuccess === 'function') showSuccess('🧾', 'Faktura betalt!', '-' + total + ' 🪙',
-        auto && UTGIFT[f.item] ? 'Avtalegiro er opprettet. Heretter trekkes «' + (f.desc || '') + '» automatisk hver fredag.' : 'Brukskonto: ' + (bal - total) + ' 🪙');
+        auto && UTGIFT[f.item] ? 'Avtalegiro er opprettet. Heretter trekkes «' + (f.desc || '') + '» automatisk hver fredag.' : 'Brukskonto: ' + svar.saldo + ' 🪙');
       return true;
     } catch (e) {
       console.error('[faktura] betaling feilet', e);
-      feil('Noe gikk galt. Ingenting er trukket – prøv igjen.');
+      feil(window._mlFeil ? window._mlFeil(e) : 'Noe gikk galt. Prøv igjen.');
       return false;
     } finally {
       busy = false;
