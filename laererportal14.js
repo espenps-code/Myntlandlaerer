@@ -329,15 +329,9 @@ async function confirmDeleteClass() {
     const studentsInClass = (window._students || []).filter(s => s.class === cls);
     const teachersInClass = (window._teachers || []).filter(t => t.class === cls);
 
+    await slettElever(studentsInClass.map(s => s.fbKey));         // slett-elev.js: alt som er lagret om elevene
+    // Frigjør klasselåsen for lærere som var koblet til denne klassen
     const updates = {};
-    studentsInClass.forEach(s => {
-      updates['students14/' + s.fbKey] = null;
-      updates[hemmeligSti('pins/' + s.fbKey)] = null;
-      updates[hemmeligSti('guardianCodes/' + s.fbKey)] = null;
-      updates['transactions14/' + s.fbKey] = null;
-      updates['savings14/' + s.fbKey] = null;
-    });
-    // NB: i 14-portalen ligger lærere på path 'teachers/' (ikke 'teachers14/')
     teachersInClass.forEach(t => { updates['teachers/' + t.fbKey + '/class'] = null; });
 
     if (Object.keys(updates).length) {
@@ -1066,8 +1060,8 @@ function openDeleteModal(fbKey, name) {
   document.getElementById('modal-delete').classList.add('open');
 }
 async function confirmDelete() {
-  await window._update(fbRef('/'), { ['students14/' + currentStudentId]: null,
-    [hemmeligSti('pins/' + currentStudentId)]: null, [hemmeligSti('guardianCodes/' + currentStudentId)]: null });
+  try { await slettElever([currentStudentId]); }                  // slett-elev.js: alt som er lagret om eleven
+  catch (e) { console.error('[Slett elev]', e); alert('Eleven ble ikke slettet. Sjekk nettet og prøv igjen.'); return; }
   closeModal('modal-delete');
 }
 
@@ -2086,8 +2080,7 @@ window.buildPdfDownloadBanner = function(title, opts) {
 //      rekonstruér mønsteret. Brukes hvis interne objekter ikke er
 //      tilgjengelige (eldre nettlesere, fremtidige bibliotekversjoner).
 //
-//   3. Siste utvei: ekstern PNG fra api.qrserver.com, slik det var
-//      før. Trygt, men tyngre på printeren.
+//   3. Siste utvei: qr-lokal.js (også i nettleseren, ingenting sendes ut).
 //
 // Resultatet er vektor (ren svart/hvit SVG) på 1–3 KB per kort,
 // vs. 5–30 KB for PNG som blir rasterisert til mye større bitmap når
@@ -2095,7 +2088,7 @@ window.buildPdfDownloadBanner = function(title, opts) {
 // ════════════════════════════════════════════════════════════════════
 window.qrToSVG = function(payload, sizeMm, correctLevel) {
   sizeMm = sizeMm || 30;
-  var text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  var text = qrTekst(payload);      // qr-lokal.js: gjør at emojier og æøå kan leses av skanneren
   // correctLevel: 'L' = 7%, 'M' = 15% (default), 'Q' = 25%, 'H' = 30%
   // L gir færre moduler → mindre PDF-filstørrelse. Trygt for digitalt rendrede QR
   // som ikke utsettes for slitasje.
@@ -2104,8 +2097,7 @@ window.qrToSVG = function(payload, sizeMm, correctLevel) {
     : (typeof QRCode !== 'undefined' ? QRCode.CorrectLevel.M : 1);
 
   function fallbackImg(reason) {
-    var url = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&data=' +
-              encodeURIComponent(text);
+    var url = qrBilde(text, null, 1);
     return '<img src="' + url + '" style="width:' + sizeMm + 'mm;height:' + sizeMm +
            'mm;display:block;" alt="QR" data-fallback="' + reason + '">';
   }
@@ -2195,7 +2187,7 @@ window.qrToSVG = function(payload, sizeMm, correctLevel) {
 
   document.body.removeChild(tmp);
 
-  // ── Forsøk 3: ekstern PNG hvis alt feilet ─────────────────────────────
+  // ── Forsøk 3: qr-lokal.js hvis alt feilet ─────────────────────────────
   if (!grid || !modules) return fallbackImg('extract-failed');
 
   // Bygg én sammensatt path — én "M x y h1 v1 h-1 z" per mørk modul.
@@ -2249,13 +2241,11 @@ window.buildMyntlandBankCardsHTML = function(students, opts) {
     });
   }
 
-  // QR: inline-vektor hvis qrToSVG finnes (1.–4.-portalen), ellers QR-bilde-API.
+  // QR: inline-vektor hvis qrToSVG finnes (1.–4.-portalen), ellers qr-lokal.js.
   // Selve kortdesignen blir lik uansett — kun teknikken bak QR-en varierer.
   function qrMarkup(payload) {
     if (typeof window.qrToSVG === 'function') return window.qrToSVG(payload, 16, 'L');
-    var url = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data='
-      + encodeURIComponent(JSON.stringify(payload));
-    return '<img src="' + url + '" alt="QR" crossorigin="anonymous">';
+    return '<img src="' + qrBilde(payload, 'L', 0) + '" alt="QR">';
   }
 
   // Myntland-mynt — logo-emblem i båndet og på baksiden. Ren vektor.

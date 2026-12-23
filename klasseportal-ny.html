@@ -4032,10 +4032,7 @@ window.__resources = {"mascotBlue": "data:image/png;base64,iVBORw0KGgoAAAANSUhEU
       try{ new QRCode(qrBox, { text:payload, width:260, height:260, correctLevel: QRCode.CorrectLevel.L }); }
       catch(e){ info.textContent='Klarte ikke å lage QR.'; return; }
     } else {
-      var img=document.createElement('img'); img.width=260; img.height=260; img.alt='QR';
-      img.onerror=function(){ qrBox.innerHTML=''; info.textContent='QR-bibliotek lastet ikke. Sjekk nett.'; };
-      img.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&ecc=L&data='+encodeURIComponent(payload);
-      qrBox.appendChild(img);
+      info.textContent='QR-biblioteket lastet ikke. Sjekk nettet og last siden på nytt.'; return;
     }
     info.innerHTML='<b>'+amount+' 🪙</b> &middot; Hver elev kan skanne én gang';
   }

@@ -520,9 +520,17 @@
     btnC.disabled=true; btnC.textContent='Sletter …';
     try{
       const uid=auth.currentUser.uid;
-      await set(ref(db,'classes/'+classId), null);
-      if(slug) await set(ref(db,'slugs/'+slug), null);
-      await update(ref(db,'users/'+uid), { ['memberships/'+classId]: null });
+      // Alt om klassen forsvinner i én operasjon: elever, saldoer og historikk, bursdagslista,
+      // «Dagen i dag», foresattkodene og elevlenka.
+      const bort={ ['classes/'+classId]:null, ['bursdager/'+classId]:null, ['dayboard/'+classId]:null,
+                   ['users/'+uid+'/memberships/'+classId]:null };
+      if(slug) bort['slugs/'+slug]=null;
+      const koder=(await get(ref(db,'classes/'+classId+'/secret/guardianCodes'))).val()||{};
+      Object.values(koder).forEach(g=>{
+        const k=String((g&&g.code)||g||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+        if(k) bort['guardianIndex/'+k]=null;
+      });
+      await update(ref(db), bort);
       window.closeDeleteModal();
       renderClasses();
     }catch(e){ alert('Kunne ikke slette: '+friendlyErr(e)); }

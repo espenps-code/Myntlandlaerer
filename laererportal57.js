@@ -537,15 +537,9 @@ async function confirmDeleteClass() {
     const studentsInClass = (window._students || []).filter(s => s.class === cls);
     const teachersInClass = (window._teachers || []).filter(t => t.class === cls);
 
-    // Bygg ett Firebase-batch som sletter alt i én operasjon
-    const updates = {};
-    studentsInClass.forEach(s => {
-      updates['students57/' + s.fbKey] = null;
-      updates[hemmeligSti('pins/' + s.fbKey)] = null;
-      updates[hemmeligSti('guardianCodes/' + s.fbKey)] = null;
-      updates['transactions57/' + s.fbKey] = null;
-    });
+    await slettElever(studentsInClass.map(s => s.fbKey));         // slett-elev.js: alt som er lagret om elevene
     // Frigjør klasselåsen for lærere som var koblet til denne klassen
+    const updates = {};
     teachersInClass.forEach(t => { updates['teachers57/' + t.fbKey + '/class'] = null; });
 
     if (Object.keys(updates).length) {
@@ -1324,8 +1318,8 @@ function openDeleteModal(fbKey, name) {
   document.getElementById('modal-delete').classList.add('open');
 }
 async function confirmDelete() {
-  await window._update(fbRef('/'), { ['students57/' + currentStudentId]: null,
-    [hemmeligSti('pins/' + currentStudentId)]: null, [hemmeligSti('guardianCodes/' + currentStudentId)]: null });
+  try { await slettElever([currentStudentId]); }                  // slett-elev.js: alt som er lagret om eleven
+  catch (e) { console.error('[Slett elev]', e); alert('Eleven ble ikke slettet. Sjekk nettet og prøv igjen.'); return; }
   closeModal('modal-delete');
 }
 
@@ -1734,9 +1728,7 @@ async function removeShop57(fbKey) { if (shop57EditKey === fbKey) cancelEditShop
 function showShopItemQR(fbKey) {
   const item = getShop().find(x => x.fbKey === fbKey); if (!item) return;
   const payload = JSON.stringify({ type: 'purchase', fbKey: item.fbKey, name: item.name, emoji: item.emoji, price: item.price });
-
-  // Bruker QR Server API – returnerer ferdig PNG, ingen canvas/synlighetsproblemer
-  const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=' + encodeURIComponent(payload);
+  const qrUrl = qrBilde(payload);
 
   const box = document.getElementById('modal-shop-qr-box');
   box.innerHTML = `
@@ -2209,13 +2201,11 @@ window.buildMyntlandBankCardsHTML = function(students, opts) {
     });
   }
 
-  // QR: inline-vektor hvis qrToSVG finnes (1.–4.-portalen), ellers QR-bilde-API.
+  // QR: inline-vektor hvis qrToSVG finnes (1.–4.-portalen), ellers qr-lokal.js.
   // Selve kortdesignen blir lik uansett — kun teknikken bak QR-en varierer.
   function qrMarkup(payload) {
     if (typeof window.qrToSVG === 'function') return window.qrToSVG(payload, 16, 'L');
-    var url = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data='
-      + encodeURIComponent(JSON.stringify(payload));
-    return '<img src="' + url + '" alt="QR" crossorigin="anonymous">';
+    return '<img src="' + qrBilde(payload, 'L', 0) + '" alt="QR">';
   }
 
   // Myntland-mynt — logo-emblem i båndet og på baksiden. Ren vektor.
@@ -3873,9 +3863,7 @@ async function showWpQR(){
      lenger oppe i fila. SJEKK denne blokken mot din egen original.
      ═══════════════════════════════════════════════════════════════════ */
   document.getElementById('modal-wp-qr-title').textContent = '📱 Godkjennings-QR';
-
-  // QR via QR Server API (samme tilnærming som showShopItemQR) – ferdig PNG
-  const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=' + encodeURIComponent(payload);
+  const qrUrl = qrBilde(payload);
   box.innerHTML = `
     <img src="${qrUrl}" alt="Godkjennings-QR"
          style="width:220px;height:220px;border:2px solid var(--border);border-radius:10px;padding:6px;background:white;"
@@ -3887,7 +3875,7 @@ async function showWpQR(){
 function printWpQR(){
   /* Myntland-stil utskrift — restylet 2026-05-24 (mindre QR, ramme, bakgrunn). */
   const payload = window._wpQrPayload; if (!payload) { alert('Åpne godkjennings-QR-en først.'); return; }
-  const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=4&data=' + encodeURIComponent(payload);
+  const qrUrl = qrBilde(payload, 'M', 2);
   const win = window.open('', '', 'width=520,height=700');
   win.document.write(
     '<!DOCTYPE html><html lang="no"><head><meta charset="UTF-8"><style>img.myntico{height:1em;width:auto;vertical-align:-0.16em;margin:0 .04em}</style><script>(function(){var U=(window.opener&&window.opener.__MYNTCOIN__)||"https://myntland.no/mynt.webp";var E="🪙";function C(n){if(n.nodeType===3){var v=n.nodeValue;if(!v||v.indexOf(E)<0)return;var p=n.parentNode;if(!p)return;var t=p.nodeName;if(t==="SCRIPT"||t==="STYLE"||t==="TEXTAREA")return;var a=v.split(E),f=document.createDocumentFragment();for(var i=0;i<a.length;i++){if(a[i])f.appendChild(document.createTextNode(a[i]));if(i<a.length-1){var m=document.createElement("img");m.className="myntico";m.src=U;m.alt="mynt";f.appendChild(m);}}p.replaceChild(f,n);}else if(n.nodeType===1){var k=[].slice.call(n.childNodes);for(var j=0;j<k.length;j++)C(k[j]);}}function R(){try{C(document.body);}catch(e){}}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",R);}else{R();}})();</script><title>Godkjennings-QR</title>'
@@ -3971,7 +3959,6 @@ function printShopPDF() {
   if (!getShop().length) { alert('Ingen varer i butikken.'); return; }
   const items = getShop();
   // Bygg sider: 2 varer per side, liggende A4
-  // QR genereres via api.qrserver.com – ingen canvas/synlighetsproblemer
   let pagesHTML = '';
   for (let i = 0; i < items.length; i += 2) {
     const pair = items.slice(i, i+2);
@@ -3983,7 +3970,7 @@ function printShopPDF() {
         <div class="item-name">${x.name}</div>
         <div class="item-price">🪙 ${x.price}</div>
         <div class="item-qr">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=130x130&margin=4&data=${encodeURIComponent(JSON.stringify({ type:'purchase', fbKey:x.fbKey, name:x.name, emoji:x.emoji, price:x.price }))}"
+          <img src="${qrBilde({ type:'purchase', fbKey:x.fbKey, name:x.name, emoji:x.emoji, price:x.price })}"
                width="130" height="130" alt="QR">
         </div>
       </div>` : '<div class="item"></div>').join('')}</div>`;
@@ -4293,7 +4280,7 @@ function showHendelseQR(fbKey) {
           if (btn) btn._qrDataUrl = c.toDataURL('image/png');
         } catch(_) {}
       };
-      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=250x250&ecc=L&data=' + encodeURIComponent(payload);
+      img.src = qrBilde(payload);
       box.appendChild(img);
     }
     // Lagre dataUrl for utskrift (canvas-variant)
@@ -4319,12 +4306,10 @@ function printHendelseQRCard() {
 function printHendelser() {
   const all = getHendelser();
   if (!all.length) { alert('Ingen hendelser å skrive ut.'); return; }
-  // Generate QR data URLs via api.qrserver.com (no canvas issues in print)
   // Bruk kompakt payload (kortere felt) + ecc=L så lange tekster med æøå får plass.
   const cards = all.map(h => ({
     ...h,
-    qrUrl: 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=4&ecc=L&data=' +
-           encodeURIComponent(registerQr57('ev_' + h.fbKey, { kind:'event', subtype:h.type, amount:h.amount, desc:h.desc }))
+    qrUrl: qrBilde(registerQr57('ev_' + h.fbKey, { kind:'event', subtype:h.type, amount:h.amount, desc:h.desc }))
   }));
   openHendelserPrintWindow(cards);
 }
