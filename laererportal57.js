@@ -142,109 +142,8 @@ async function createWorkspaceForTeacher(teacherKey, teacherName, className) {
 // ════════════════════════════════════════════════════════════
 // LOGIN / LÆRERPROFILER  (identisk med 1–4-portalen)
 // ════════════════════════════════════════════════════════════
-let loginPin = '', loginTarget = null;
-
-function loadProfiles() {
-  if (typeof startRewardHolds57 === 'function') startRewardHolds57();   // varsel om belønninger som venter
-  window._onValue(fbRef('teachers57'), snap => {
-    window._teachers = snap.val()
-      ? Object.entries(snap.val()).map(([k,v]) => ({...v, fbKey:k}))
-      : [];
-    renderLoginProfiles();
-    if (document.getElementById('page-laerere')?.classList.contains('active')) renderTeacherList();
-    if (!window._teachers.length) seedDefaultAdmin();
-  });
-}
-
-function seedDefaultAdmin() {
-  window._set(window._push(fbRef('teachers57')), {
-    name: 'Administrator', pin: '1379', role: 'admin', color: '#085041', class: ''
-  });
-}
-
-function renderLoginProfiles() {
-  const el = document.getElementById('profile-list');
-  if (!window._teachers.length) {
-    el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:1rem;font-size:.85rem;">Ingen profiler ennå – første gangs PIN er 1379</div>';
-    return;
-  }
-  el.innerHTML = window._teachers.map(t => `
-    <button class="profile-btn" onclick="selectProfile('${t.fbKey}')">
-      <div class="profile-avatar" style="background:${t.color}22;color:${t.color};">${t.name[0].toUpperCase()}</div>
-      <div>
-        <div class="profile-name">${t.name}</div>
-        <div class="profile-role">${t.role === 'admin' ? '⚙️ Administrator' : `👩‍🏫 Lærer${t.class ? ' – klasse ' + t.class : ''}`}</div>
-      </div>
-    </button>`).join('');
-}
-
-function selectProfile(fbKey) {
-  loginTarget = window._teachers.find(t => t.fbKey === fbKey);
-  loginPin = '';
-  document.getElementById('pin-for-name').textContent = 'PIN for ' + loginTarget.name;
-  document.getElementById('login-error').textContent = '';
-  updateLoginDots();
-  document.getElementById('profile-list').style.display = 'none';
-  document.getElementById('pin-section').style.display = 'block';
-}
-
-function backToProfiles() {
-  loginPin = ''; loginTarget = null;
-  document.getElementById('pin-section').style.display = 'none';
-  document.getElementById('profile-list').style.display = 'flex';
-  document.getElementById('profile-list').style.flexDirection = 'column';
-}
-
-function pinKey(val) {
-  if (val === 'DEL') loginPin = loginPin.slice(0,-1);
-  else if (loginPin.length < 4) loginPin += val;
-  updateLoginDots();
-  document.getElementById('login-error').textContent = '';
-  if (loginPin.length === 4) setTimeout(tryTeacherLogin, 150);
-}
-
-function updateLoginDots() {
-  ['pc-0','pc-1','pc-2','pc-3'].forEach((id,i) => {
-    const el = document.getElementById(id);
-    el.textContent = i < loginPin.length ? '●' : '·';
-    el.classList.toggle('filled', i < loginPin.length);
-  });
-}
-
-function tryTeacherLogin() {
-  if (loginPin === String(loginTarget.pin)) {
-    window._currentTeacher = loginTarget;
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    document.getElementById('header-name').textContent = loginTarget.name;
-    const av = document.getElementById('header-avatar');
-    av.textContent = loginTarget.name[0].toUpperCase();
-    av.style.background = loginTarget.color + '33';
-    av.style.color = loginTarget.color;
-    if (loginTarget.role === 'admin') document.getElementById('nav-laerere').style.display = '';
-    const sub = document.getElementById('elever-subtitle');
-    sub.textContent = loginTarget.class ? `Viser klasse ${loginTarget.class}` : 'Alle 5–7-klasser';
-    if (loginTarget.class && loginTarget.role !== 'admin') classFilter = loginTarget.class;
-    applyTeacherClassLock();
-    window._startListeners();
-    showPage('elever');
-  } else {
-    document.getElementById('login-error').textContent = '❌ Feil PIN – prøv igjen';
-    loginPin = ''; updateLoginDots();
-  }
-}
-
-function doLogout() {
-  window._currentTeacher = null;
-  searchFilter = ''; classFilter = '';
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('pin-section').style.display = 'none';
-  document.getElementById('profile-list').style.display = 'flex';
-  document.getElementById('profile-list').style.flexDirection = 'column';
-  document.getElementById('nav-laerere').style.display = 'none';
-  loginPin = ''; loginTarget = null;
-}
+// Innlogging: lærerkontoen (Google eller e-post) sjekkes i portalens HTML-fil. Der ligger
+// også doLogout. Den gamle PIN-innloggingen er fjernet.
 
 // ── Teacher CRUD (admin only) ──────────────────────────────────────────────
 function selectTeacherColor(el) {
@@ -4581,16 +4480,6 @@ function openHendelserPrintWindow(cards) {
 // ════════════════════════════════════════════════════════════
 // MODALS & UTILS
 // ════════════════════════════════════════════════════════════
-
-// ── Tastatur-PIN (for PC-nettleser) ───────────────────────────────────────
-document.addEventListener('keydown', function(e) {
-  const loginScreen = document.getElementById('login-screen');
-  const pinSection  = document.getElementById('pin-section');
-  if (!loginScreen || loginScreen.style.display === 'none') return;
-  if (!pinSection  || pinSection.style.display  === 'none') return;
-  if (e.key >= '0' && e.key <= '9') { pinKey(e.key); e.preventDefault(); }
-  if (e.key === 'Backspace') { pinKey('DEL'); e.preventDefault(); }
-});
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 document.querySelectorAll('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));

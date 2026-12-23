@@ -55,7 +55,7 @@
   const db   = getDatabase(app);
   const auth = getAuth(app);
   // Logg ut: faktisk Firebase-utlogging + tilbake til Min side (ikke gammel profilvelger)
-  window.doLogout = function(){ try{ signOut(auth); }catch(e){} location.replace('konto.html'); };
+  window.doLogout = async function(){ try{ await signOut(auth); }catch(e){ console.warn('Utlogging:',e); } location.replace('konto.html'); };
 
   { const _ls = document.getElementById('login-screen'); if(_ls) _ls.style.display='none'; }
 
@@ -442,31 +442,13 @@
 <body>
 
 <!-- ═══════ LOGIN ═══════ -->
+<!-- Vises bare til Firebase har sjekket hvem som er logget inn -->
 <div id="login-screen">
   <div class="login-box">
     <div class="login-logo">🪙 Myntland</div>
-    <div class="login-sub">Lærerportal – velg din profil</div>
-    <div class="login-badge"><span>5.–7. trinn</span></div>
-    <div class="login-profiles" id="profile-list">
-      <div style="text-align:center;color:var(--muted);padding:1rem;font-size:.85rem;">Laster profiler…</div>
-    </div>
-    <div class="pin-section" id="pin-section">
-      <div style="font-weight:800;color:var(--teal-dark);margin-bottom:.5rem;" id="pin-for-name"></div>
-      <div class="pin-input-row" id="pin-chars">
-        <div class="pin-char" id="pc-0">·</div><div class="pin-char" id="pc-1">·</div>
-        <div class="pin-char" id="pc-2">·</div><div class="pin-char" id="pc-3">·</div>
-      </div>
-      <div class="login-error" id="login-error"></div>
-      <div class="pin-numpad">
-        <button class="pin-key" onclick="pinKey('1')">1</button><button class="pin-key" onclick="pinKey('2')">2</button><button class="pin-key" onclick="pinKey('3')">3</button>
-        <button class="pin-key" onclick="pinKey('4')">4</button><button class="pin-key" onclick="pinKey('5')">5</button><button class="pin-key" onclick="pinKey('6')">6</button>
-        <button class="pin-key" onclick="pinKey('7')">7</button><button class="pin-key" onclick="pinKey('8')">8</button><button class="pin-key" onclick="pinKey('9')">9</button>
-        <button class="pin-key empty"></button><button class="pin-key" onclick="pinKey('0')">0</button><button class="pin-key del" onclick="pinKey('DEL')">⌫</button>
-      </div>
-      <button onclick="backToProfiles()" style="width:100%;margin-top:1rem;background:transparent;border:1.5px solid var(--border);color:var(--muted);padding:10px;border-radius:10px;font-family:'Nunito',sans-serif;font-weight:700;cursor:pointer;">← Tilbake</button>
-    </div>
+    <div class="login-sub">Lærerportal – 5.–7. trinn</div>
     <div style="text-align:center;margin-top:1.5rem;">
-      <span id="fb-status" style="font-size:.72rem;color:var(--muted);">⏳ Kobler til…</span>
+      <span id="fb-status" style="font-size:.85rem;color:var(--muted);">⏳ Kobler til…</span>
     </div>
   </div>
 </div>
